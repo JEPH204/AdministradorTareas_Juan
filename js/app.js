@@ -39,6 +39,49 @@ function syncDateInputsMin() {
 
 syncDateInputsMin();
 
+// Función unificada para mostrar alertas (campos vacíos, fechas y duplicados) con el mismo estilo SweetAlert2
+function showSwalAlert(title, text, icon = "warning") {
+    if (typeof Swal !== "undefined") {
+        Swal.fire({
+            icon: icon,
+            title: title,
+            text: text,
+            confirmButtonText: "Entendido",
+            background: "#13151f",
+            color: "#f8f9fa",
+            confirmButtonColor: "#dc3545"
+        });
+    } else {
+        alert(text);
+    }
+}
+
+// Revisa si dos rangos de fechas (YYYY-MM-DD) comparten al menos un día
+function doDateRangesOverlap(startA, endA, startB, endB) {
+    const effectiveStartA = startA;
+    const effectiveEndA = endA || startA;
+    const effectiveStartB = startB;
+    const effectiveEndB = endB || startB;
+
+    return effectiveStartA <= effectiveEndB && effectiveEndA >= effectiveStartB;
+}
+
+// Comprueba si ya existe una tarea con el mismo nombre en días que se cruzan
+function hasDuplicateTaskInDateRange(name, startDate, endDate) {
+    const normalizedName = name.trim().toLowerCase();
+    const effectiveEnd = endDate && endDate.trim() !== "" ? endDate : startDate;
+
+    return taskManager.tasks.some((task) => {
+        const taskName = (task.name || "").trim().toLowerCase();
+        if (taskName !== normalizedName) return false;
+
+        const taskStart = task.startDate || task.dueDate;
+        const taskEnd = task.endDate || taskStart;
+
+        return doDateRangesOverlap(taskStart, taskEnd, startDate, effectiveEnd);
+    });
+}
+
 // Si el usuario activa o desactiva el modo de rango de fechas, muestra u oculta el campo "hasta"
 if (toggleRangeBtn && endDateWrapper && newTaskEndDateInput) {
     toggleRangeBtn.addEventListener("click", () => {
@@ -60,7 +103,7 @@ if (newTaskStartDateInput) {
     });
 }
 
-// Valida campos obligatorios y que las fechas no sean anteriores a hoy ni estén invertidas
+// Valida campos obligatorios, fechas y duplicados con el mismo nombre en días que se cruzan
 function validFormFieldInput(data) {
     const todayStr = getTodayDateStr();
 
@@ -69,31 +112,58 @@ function validFormFieldInput(data) {
     console.log("Fecha:", data.startDate);
     console.log("Fecha Fin (rango):", data.endDate);
 
-    // Título, descripción y fecha son obligatorios
+    // Título, descripción y fecha son obligatorios; muestra el mismo modal SweetAlert2
     if (
         data.name.trim() === "" ||
         data.description.trim() === "" ||
         data.startDate.trim() === ""
     ) {
+        showSwalAlert(
+            "Campos incompletos",
+            "Completa todos los campos requeridos."
+        );
         return false; // Hay campos vacíos
     }
 
-    // Bloquea cualquier fecha anterior a la fecha actual
+    // Bloquea fecha inicial anterior a hoy usando el mismo modal SweetAlert2
     if (data.startDate < todayStr) {
-        alert("No puedes seleccionar una fecha anterior a la fecha actual.");
+        showSwalAlert(
+            "Fecha no válida",
+            "No puedes seleccionar una fecha anterior a la fecha actual."
+        );
         return false;
     }
 
     // Si se eligió rango, valida que la fecha final no sea anterior a hoy ni menor a la fecha inicial
     if (data.endDate.trim() !== "") {
+        // Modal SweetAlert2 si la fecha final del rango es anterior a hoy
         if (data.endDate < todayStr) {
-            alert("La fecha final del rango no puede ser anterior a la fecha actual.");
+            showSwalAlert(
+                "Rango de fechas no válido",
+                "La fecha final del rango no puede ser anterior a la fecha actual."
+            );
             return false;
         }
+        // Modal SweetAlert2 si la fecha final es menor que la fecha inicial
         if (data.endDate < data.startDate) {
-            alert("La fecha final no puede ser anterior a la fecha inicial.");
+            showSwalAlert(
+                "Rango de fechas invertido",
+                "La fecha final no puede ser anterior a la fecha inicial."
+            );
             return false;
         }
+    }
+
+    // Bloquea si ya existe una tarea con el mismo nombre en días que se solapan
+    const effectiveEndDate =
+        data.endDate.trim() !== "" ? data.endDate : data.startDate;
+
+    if (hasDuplicateTaskInDateRange(data.name, data.startDate, effectiveEndDate)) {
+        showSwalAlert(
+            "Tarea duplicada",
+            "Ya existe una tarea con ese nombre en una fecha que coincide con la seleccionada."
+        );
+        return false;
     }
 
     return true; // Todo bien
@@ -147,7 +217,7 @@ function renderTodayTasks() {
         .join("");
 }
 
-// Restaura las tareas guardadas en localStorage y pinta la interfaz al cargar la página
+// [Sprint 3 - Tarea 8] Restaura las tareas guardadas en localStorage y pinta la interfaz al cargar la página
 taskManager.load();
 taskManager.render();
 renderTodayTasks();
@@ -168,10 +238,15 @@ if (taskForm) {
         const esValido = validFormFieldInput(taskData);
 
         if (!esValido) {
-            alertError.classList.remove("d-none");
-            console.warn("Validación fallida: Campos incompletos o fecha inválida.");
+            // Mantiene oculto el banner rojo #alertError ya que la alerta ahora sale por SweetAlert2
+            if (alertError) {
+                alertError.classList.add("d-none");
+            }
+            console.warn("Validación fallida: Campos incompletos, fecha inválida o tarea duplicada.");
         } else {
-            alertError.classList.add("d-none");
+            if (alertError) {
+                alertError.classList.add("d-none");
+            }
 
             // Si no se eligió rango, la fecha final es igual a la fecha principal
             const effectiveEndDate =
@@ -191,7 +266,7 @@ if (taskForm) {
                 effectiveEndDate
             );
 
-            // Persiste las tareas y el contador actualizado en localStorage
+            // [Sprint 3 - Tarea 8] Persiste las tareas y el contador actualizado en localStorage
             taskManager.save();
 
             console.log("Tareas registradas y guardadas:", taskManager.tasks);
@@ -212,9 +287,9 @@ if (taskForm) {
     });
 }
 
-// Delegación de eventos en #tasksContainer para alternar estado completado o eliminar tareas
+// [Sprint 3 - Tarea 7] Delegación de eventos en #tasksContainer para alternar estado completado o eliminar tareas
 if (tasksContainer) {
-    tasksContainer.addEventListener("click", (event) => {
+    tasksContainer.addEventListener("click", async (event) => {
         // 1. Botón de marcar o desmarcar tarea completada
         const toggleButton = event.target.closest(".btn-toggle-complete");
         if (toggleButton) {
@@ -222,17 +297,18 @@ if (tasksContainer) {
             if (!card) return;
 
             const taskId = Number(card.dataset.taskId);
+            const targetTask = taskManager.getTaskById(taskId);
             const isCompleted = taskManager.toggleTaskStatus(taskId);
 
-            // Guarda el nuevo estado ('COMPLETADA' o 'PORHACER') y actualiza las vistas
+            // [Sprint 3 - Tarea 8] Guarda el nuevo estado y actualiza las vistas
             taskManager.save();
             taskManager.render();
             renderTodayTasks();
 
             console.log(
-                isCompleted
-                    ? `Tarea ${taskId} marcada como COMPLETADA.`
-                    : `Tarea ${taskId} marcada como PORHACER.`
+                targetTask
+                    ? `Tarea ${taskId} (${targetTask.name}) actualizada a ${targetTask.status} (completada: ${isCompleted}).`
+                    : `Tarea ${taskId} procesada.`
             );
             return;
         }
@@ -244,11 +320,29 @@ if (tasksContainer) {
             if (!parentTask) return;
 
             const taskId = Number(parentTask.dataset.taskId);
-            const taskFound = taskManager.tasks.find((task) => task.id === taskId);
+            const taskFound = taskManager.getTaskById(taskId);
             const taskLabel = taskFound ? `"${taskFound.name}"` : `la Tarea ${taskId}`;
 
-            // Aviso de confirmación antes de eliminar la tarea
-            const confirmed = confirm(`¿Seguro que deseas eliminar ${taskLabel}?`);
+            // Reemplaza confirm() nativo por un modal de confirmación con SweetAlert2
+            let confirmed = false;
+            if (typeof Swal !== "undefined") {
+                const result = await Swal.fire({
+                    icon: "warning",
+                    title: "¿Eliminar tarea?",
+                    text: `¿Seguro que deseas eliminar ${taskLabel}?`,
+                    showCancelButton: true,
+                    confirmButtonText: "Sí, eliminar",
+                    cancelButtonText: "Cancelar",
+                    background: "#13151f",
+                    color: "#f8f9fa",
+                    confirmButtonColor: "#dc3545",
+                    cancelButtonColor: "#495057"
+                });
+                confirmed = result.isConfirmed;
+            } else {
+                confirmed = confirm(`¿Seguro que deseas eliminar ${taskLabel}?`);
+            }
+
             if (!confirmed) return;
 
             taskManager.deleteTask(taskId);

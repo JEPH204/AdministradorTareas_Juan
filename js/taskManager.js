@@ -5,6 +5,17 @@ class TaskManager {
     this.currentId = currentId;
   }
 
+  // [Cambio Sprint 3 - Tarea 7] Busca y devuelve la tarea en this.tasks que coincida con taskId
+  getTaskById(taskId) {
+    let foundTask;
+    for (let task of this.tasks) {
+      if (task.id === taskId) {
+        foundTask = task;
+      }
+    }
+    return foundTask;
+  }
+
   // Convierte una fecha "YYYY-MM-DD" a formato corto "DD/MM" (sin año) para ahorrar espacio visual
   formatShortDate(dateStr) {
     if (!dateStr || typeof dateStr !== "string") return "";
@@ -44,9 +55,9 @@ class TaskManager {
     });
   }
 
-  // Alterna el estado de la tarea entre 'COMPLETADA' y 'PORHACER'; devuelve true si quedó completada
+  // [Cambio Sprint 3 - Tarea 7] Recupera la tarea con getTaskById(taskId) y alterna su estado; devuelve true si quedó completada
   toggleTaskStatus(taskId) {
-    const targetTask = this.tasks.find((task) => task.id === taskId);
+    const targetTask = this.getTaskById(taskId);
     if (!targetTask) return false;
 
     const isNowCompleted = targetTask.status !== "COMPLETADA";
@@ -65,8 +76,8 @@ class TaskManager {
     this.tasks = newTasks;
   }
 
-  // Genera el HTML de una tarjeta con botones superiores de eliminar (circular) y completar
-  createTaskHtml(task) {
+  // [Cambio numeración visual] Recibe displayNumber para mostrar Tarea 1, Tarea 2... según las tareas activas sin alterar task.id
+  createTaskHtml(task, displayNumber = task.id) {
     const displayDate =
       task.startDate && task.endDate
         ? this.buildDueDateLabel(task.startDate, task.endDate)
@@ -105,7 +116,8 @@ class TaskManager {
             </button>
           </div>
 
-          <h6 class="text-muted fw-bold">Tarea ${task.id}</h6>
+          <!-- [Cambio numeración visual] Muestra el número correlativo visible (1, 2, ...) conservando data-task-id="${task.id}" -->
+          <h6 class="text-muted fw-bold">Tarea ${displayNumber}</h6>
           <h5 class="card-title">${task.name}</h5>
           <p class="card-text fw-semibold text-muted small">${task.description}</p>
 
@@ -126,11 +138,14 @@ class TaskManager {
     const tasksContainer = document.querySelector("#tasksContainer");
     if (!tasksContainer) return;
 
-    const tasksHtmlList = this.tasks.map((task) => this.createTaskHtml(task));
+    // [Cambio numeración visual] Envía index + 1 como número visual de la tarjeta sin modificar task.id
+    const tasksHtmlList = this.tasks.map((task, index) =>
+      this.createTaskHtml(task, index + 1)
+    );
     tasksContainer.innerHTML = tasksHtmlList.join("");
   }
 
-  // Guarda las tareas y currentId en localStorage de forma segura
+  // [Sprint 3 - Tarea 8] Guarda las tareas y currentId en localStorage de forma segura
   save() {
     try {
       localStorage.setItem("tasks", JSON.stringify(this.tasks));
@@ -140,7 +155,7 @@ class TaskManager {
     }
   }
 
-  // Carga las tareas y currentId desde localStorage al iniciar o recargar
+  // [Sprint 3 - Tarea 8] Carga las tareas y currentId desde localStorage al iniciar o recargar
   load() {
     try {
       const tasksJson = localStorage.getItem("tasks");

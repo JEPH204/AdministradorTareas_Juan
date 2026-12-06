@@ -2,12 +2,24 @@
 :root {
     --fondo-pagina: #1b1e2b;   /* Color gris/azulado del fondo general de la página */
     --fondo-tarjetas: #13151f; /* Color azul muy oscuro para contenedores y tarjetas */
+    /* [Cambio Glassmorphism] Variables semitransparentes y de desenfoque para modo oscuro */
+    --glass-card-bg: rgba(19, 21, 31, 0.72);
+    --glass-header-bg: rgba(10, 12, 18, 0.78);
+    --glass-border: rgba(255, 255, 255, 0.14);
+    --glass-blur: blur(12px);
 }
 
 /* Fondo general y animación suave de entrada al cargar la vista */
 body {
     background-color: var(--fondo-pagina) !important;
     animation: fadeIn 0.5s ease-in-out;
+}
+
+/* [Cambio Glassmorphism] Aplica translucidez y desenfoque suave al encabezado superior */
+header {
+    background-color: var(--glass-header-bg) !important;
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
 }
 
 @keyframes fadeIn {
@@ -23,8 +35,11 @@ body {
 
 /* ESTILOS Y EFECTOS DE LAS TARJETAS (CARDS) */
 .card {
-    background-color: var(--fondo-tarjetas) !important; /* Aplica el tono oscuro a las tarjetas */
-    border: 1px solid rgba(255, 255, 255, 0.08) !important; /* Borde sutil */
+    /* [Cambio Glassmorphism] Fondo semitransparente y desenfoque para suavizar el modo oscuro */
+    background-color: var(--glass-card-bg) !important;
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border) !important; /* Borde cristal sutil */
     border-radius: 1rem;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
@@ -53,6 +68,15 @@ body:not([data-bs-theme="dark"]) .card.task-completed {
 
 body:not([data-bs-theme="dark"]) .card.task-completed .card-title {
     color: #146c43;
+}
+
+/* [Cambio Glassmorphism] Estilo cristalizado para los modales de SweetAlert2 en modo oscuro */
+.swal2-popup {
+    background: rgba(19, 21, 31, 0.88) !important;
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border) !important;
+    border-radius: 1rem !important;
 }
 
 /* EFECTOS EN LOS CONTADORES / ETIQUETAS (BADGES) */
