@@ -76,7 +76,7 @@ class TaskManager {
     this.tasks = newTasks;
   }
 
-  // [Cambio numeración visual] Recibe displayNumber para mostrar Tarea 1, Tarea 2... según las tareas activas sin alterar task.id
+  // [Cambio numeracion visual] Recibe displayNumber para mostrar Tarea 1, Tarea 2... según las tareas activas sin alterar task.id
   createTaskHtml(task, displayNumber = task.id) {
     const displayDate =
       task.startDate && task.endDate

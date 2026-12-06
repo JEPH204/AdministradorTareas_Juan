@@ -107,11 +107,6 @@ if (newTaskStartDateInput) {
 function validFormFieldInput(data) {
     const todayStr = getTodayDateStr();
 
-    console.log("name: " + data.name);
-    console.log("description: " + data.description);
-    console.log("Fecha:", data.startDate);
-    console.log("Fecha Fin (rango):", data.endDate);
-
     // Título, descripción y fecha son obligatorios; muestra el mismo modal SweetAlert2
     if (
         data.name.trim() === "" ||
@@ -221,7 +216,6 @@ function renderTodayTasks() {
 taskManager.load();
 taskManager.render();
 renderTodayTasks();
-console.log("Tareas cargadas desde localStorage:", taskManager.tasks);
 
 // Escuchar el evento submit del formulario para registrar, guardar y pintar la tarea
 if (taskForm) {
@@ -242,7 +236,6 @@ if (taskForm) {
             if (alertError) {
                 alertError.classList.add("d-none");
             }
-            console.warn("Validación fallida: Campos incompletos, fecha inválida o tarea duplicada.");
         } else {
             if (alertError) {
                 alertError.classList.add("d-none");
@@ -268,8 +261,6 @@ if (taskForm) {
 
             // [Sprint 3 - Tarea 8] Persiste las tareas y el contador actualizado en localStorage
             taskManager.save();
-
-            console.log("Tareas registradas y guardadas:", taskManager.tasks);
 
             taskManager.render();
             renderTodayTasks();
@@ -297,23 +288,16 @@ if (tasksContainer) {
             if (!card) return;
 
             const taskId = Number(card.dataset.taskId);
-            const targetTask = taskManager.getTaskById(taskId);
-            const isCompleted = taskManager.toggleTaskStatus(taskId);
+            taskManager.toggleTaskStatus(taskId);
 
             // [Sprint 3 - Tarea 8] Guarda el nuevo estado y actualiza las vistas
             taskManager.save();
             taskManager.render();
             renderTodayTasks();
-
-            console.log(
-                targetTask
-                    ? `Tarea ${taskId} (${targetTask.name}) actualizada a ${targetTask.status} (completada: ${isCompleted}).`
-                    : `Tarea ${taskId} procesada.`
-            );
             return;
         }
 
-        // 2. Botón circular de eliminar tarea (.delete-button) con aviso de confirmación
+        // 2. Boton circular de eliminar tarea (.delete-button) con aviso de confirmacion
         const deleteButton = event.target.closest(".delete-button");
         if (deleteButton) {
             const parentTask = deleteButton.closest("[data-task-id]");
@@ -323,7 +307,7 @@ if (tasksContainer) {
             const taskFound = taskManager.getTaskById(taskId);
             const taskLabel = taskFound ? `"${taskFound.name}"` : `la Tarea ${taskId}`;
 
-            // Reemplaza confirm() nativo por un modal de confirmación con SweetAlert2
+            // Reemplaza confirm() nativo por un modal de confirmacion con SweetAlert2
             let confirmed = false;
             if (typeof Swal !== "undefined") {
                 const result = await Swal.fire({
@@ -347,9 +331,6 @@ if (tasksContainer) {
 
             taskManager.deleteTask(taskId);
             taskManager.save();
-
-            // Muestra en consola el arreglo actualizado tras eliminar sin requerir recarga
-            console.log("Tareas restantes tras eliminar:", taskManager.tasks);
 
             taskManager.render();
             renderTodayTasks();
