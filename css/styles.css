@@ -9,9 +9,14 @@
     --glass-blur: blur(12px);
 }
 
-/* Fondo general y animación suave de entrada al cargar la vista */
+/* Fondo ambiental suave para dar profundidad al glassmorphism */
 body {
-    background-color: var(--fondo-pagina) !important;
+    background-color: #121624 !important;
+    background-image:
+        radial-gradient(circle at 15% 15%, rgba(108, 52, 224, 0.22), transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(46, 204, 113, 0.14), transparent 40%),
+        linear-gradient(160deg, #121624 0%, #191e30 55%, #111522 100%) !important;
+    background-attachment: fixed;
     animation: fadeIn 0.5s ease-in-out;
 }
 
@@ -114,4 +119,129 @@ body:not([data-bs-theme="dark"]) .card.task-completed .card-title {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+}
+
+/* Efecto glassmorphism para el modal de detalles y sus controles */
+#taskDetailModal .modal-content {
+    background: linear-gradient(145deg, rgba(28, 33, 54, 0.86), rgba(18, 22, 38, 0.9)) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(138, 180, 248, 0.28) !important;
+    box-shadow: 0 1.25rem 3rem rgba(0, 0, 0, 0.55);
+}
+
+#taskDetailModal .modal-header,
+#taskDetailModal .modal-footer {
+    border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+#taskDetailModal .form-control,
+#taskDetailModal .form-select {
+    background-color: rgba(255, 255, 255, 0.06) !important;
+    border-color: rgba(255, 255, 255, 0.18) !important;
+    color: #f8f9fa !important;
+}
+
+#taskDetailModal .form-control:focus,
+#taskDetailModal .form-select:focus {
+    background-color: rgba(255, 255, 255, 0.09) !important;
+    border-color: #7aa2f7 !important;
+    box-shadow: 0 0 0 0.2rem rgba(122, 162, 247, 0.2) !important;
+}
+
+#taskDetailModal .form-select option {
+    background-color: #181c2e;
+    color: #f8f9fa;
+}
+
+/* Switch deslizable sol / luna para alternar Modo Oscuro y Modo Claro */
+.theme-switch-input {
+    display: none;
+}
+
+.theme-switch-label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 72px;
+    height: 36px;
+    padding: 4px;
+    border-radius: 50rem;
+    cursor: pointer;
+    background: linear-gradient(135deg, #6ab7ff, #bfe3ff);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0, 0, 0.2);
+    transition: background 0.35s ease;
+    flex-shrink: 0;
+}
+
+.theme-switch-thumb {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #232736;
+    color: #ffd43b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    transform: translateX(0);
+    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.35s ease, color 0.35s ease;
+}
+
+.theme-switch-input:checked + .theme-switch-label {
+    background: radial-gradient(circle at 25% 30%, rgba(255, 255, 255, 0.35) 1px, transparent 1.5px),
+                linear-gradient(135deg, #1b2440, #0d1221);
+    background-size: 18px 18px, cover;
+}
+
+.theme-switch-input:checked + .theme-switch-label .theme-switch-thumb {
+    transform: translateX(36px);
+    background: #181c28;
+    color: #f8f9fa;
+}
+
+.theme-switch-input:not(:checked) + .theme-switch-label .theme-switch-thumb {
+    background: #2c3142;
+    color: #ffc107;
+}
+
+/* Ajuste responsive en 768 px (tablet) para apilar columnas y evitar desbordes */
+@media (max-width: 768px) {
+    main > .row > [class*="col-"],
+    #tasksContainer > [class*="col-"] {
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+
+    #taskForm button[type="submit"],
+    .btn-add-task {
+        width: 100% !important;
+        max-width: 280px;
+        white-space: nowrap !important;
+        word-break: keep-all !important;
+        overflow-wrap: normal !important;
+        text-align: center;
+    }
+
+    .card .d-flex,
+    #todayTasksList li {
+        flex-wrap: wrap;
+        min-width: 0;
+    }
+
+    .card .badge,
+    #todayTasksList .badge {
+        max-width: 100%;
+        white-space: normal;
+        text-align: left;
+    }
+
+    .card .card-title,
+    .card .card-text,
+    #todayTasksList .text-truncate {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
 }

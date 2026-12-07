@@ -5,7 +5,7 @@ class TaskManager {
     this.currentId = currentId;
   }
 
-  // [Cambio Sprint 3 - Tarea 7] Busca y devuelve la tarea en this.tasks que coincida con taskId
+  // Busca y devuelve la tarea en this.tasks que coincida con taskId
   getTaskById(taskId) {
     let foundTask;
     for (let task of this.tasks) {
@@ -16,7 +16,13 @@ class TaskManager {
     return foundTask;
   }
 
-  // Convierte una fecha "YYYY-MM-DD" a formato corto "DD/MM" (sin año) para ahorrar espacio visual
+  // Devuelve el numero correlativo visible de la tarea segun su posicion actual
+  getTaskDisplayNumber(taskId) {
+    const index = this.tasks.findIndex((task) => task.id === taskId);
+    return index !== -1 ? index + 1 : taskId;
+  }
+
+  // Convierte una fecha "YYYY-MM-DD" a formato corto "DD/MM"
   formatShortDate(dateStr) {
     if (!dateStr || typeof dateStr !== "string") return "";
     const parts = dateStr.split("-");
@@ -26,7 +32,7 @@ class TaskManager {
     return `${day}/${month}`;
   }
 
-  // Construye la etiqueta visible en formato "DD/MM" (fecha única) o "DD/MM - DD/MM" (rango)
+  // Construye la etiqueta visible en formato "DD/MM" o "DD/MM - DD/MM"
   buildDueDateLabel(startDate, endDate) {
     const startShort = this.formatShortDate(startDate);
     const endShort = this.formatShortDate(endDate);
@@ -36,7 +42,7 @@ class TaskManager {
     return `${startShort} - ${endShort}`;
   }
 
-  // Incrementa currentId y agrega una tarea con rango de fechas y estado inicial 'PORHACER'
+  // Incrementa currentId y agrega una tarea con checklist opcional desactivado por defecto
   addTask(name, description, dueDate, status, startDate = "", endDate = "") {
     this.currentId++;
     const effectiveStart = startDate || dueDate;
@@ -51,11 +57,82 @@ class TaskManager {
       dueDate: formattedDueDate,
       startDate: effectiveStart,
       endDate: effectiveEnd,
-      status: "PORHACER"
+      status: "PORHACER",
+      hasChecklist: false,
+      checklist: []
     });
   }
 
-  // [Cambio Sprint 3 - Tarea 7] Recupera la tarea con getTaskById(taskId) y alterna su estado; devuelve true si quedó completada
+  // Actualiza titulo, descripcion y estado de una tarea existente
+  updateTaskDetails(taskId, { name, description, status }) {
+    const targetTask = this.getTaskById(taskId);
+    if (!targetTask) return false;
+
+    targetTask.name = name.trim();
+    targetTask.description = description.trim();
+    if (status === "PORHACER" || status === "COMPLETADA") {
+      targetTask.status = status;
+    }
+    return true;
+  }
+
+  // Activa o desactiva el checklist opcional de una tarea
+  setTaskChecklistEnabled(taskId, enabled) {
+    const targetTask = this.getTaskById(taskId);
+    if (!targetTask) return false;
+
+    if (!Array.isArray(targetTask.checklist)) {
+      targetTask.checklist = [];
+    }
+
+    targetTask.hasChecklist = Boolean(enabled);
+    if (!targetTask.hasChecklist) {
+      targetTask.checklist = [];
+    }
+    return true;
+  }
+
+  // Agrega un elemento al checklist de una tarea y marca que tiene checklist activo
+  addChecklistItem(taskId, text) {
+    const targetTask = this.getTaskById(taskId);
+    const cleanText = (text || "").trim();
+    if (!targetTask || !cleanText) return false;
+
+    if (!Array.isArray(targetTask.checklist)) {
+      targetTask.checklist = [];
+    }
+
+    targetTask.hasChecklist = true;
+    targetTask.checklist.push({
+      id: Date.now() + Math.floor(Math.random() * 1000),
+      text: cleanText,
+      completed: false
+    });
+    return true;
+  }
+
+  // Alterna el estado completado de un elemento del checklist
+  toggleChecklistItem(taskId, itemId) {
+    const targetTask = this.getTaskById(taskId);
+    if (!targetTask || !Array.isArray(targetTask.checklist)) return false;
+
+    const item = targetTask.checklist.find((entry) => entry.id === itemId);
+    if (!item) return false;
+
+    item.completed = !item.completed;
+    return true;
+  }
+
+  // Elimina un elemento del checklist de una tarea
+  deleteChecklistItem(taskId, itemId) {
+    const targetTask = this.getTaskById(taskId);
+    if (!targetTask || !Array.isArray(targetTask.checklist)) return false;
+
+    targetTask.checklist = targetTask.checklist.filter((entry) => entry.id !== itemId);
+    return true;
+  }
+
+  // Recupera la tarea con getTaskById(taskId) y alterna su estado
   toggleTaskStatus(taskId) {
     const targetTask = this.getTaskById(taskId);
     if (!targetTask) return false;
@@ -76,7 +153,7 @@ class TaskManager {
     this.tasks = newTasks;
   }
 
-  // [Cambio numeracion visual] Recibe displayNumber para mostrar Tarea 1, Tarea 2... según las tareas activas sin alterar task.id
+  // Genera el HTML de cada tarjeta de tarea
   createTaskHtml(task, displayNumber = task.id) {
     const displayDate =
       task.startDate && task.endDate
@@ -92,10 +169,16 @@ class TaskManager {
       : "Marcar como completada";
     const statusBadgeClass = isCompleted ? "bg-success text-white" : "bg-light text-dark";
 
+    const checklist = Array.isArray(task.checklist) ? task.checklist : [];
+    const completedCount = checklist.filter((item) => item.completed).length;
+    const showChecklistBadge = Boolean(task.hasChecklist) || checklist.length > 0;
+    const checklistBadge = showChecklistBadge
+      ? `<span class="badge bg-light text-dark small ms-1"><i class="bi bi-check2-square"></i> ${completedCount}/${checklist.length}</span>`
+      : "";
+
     return `
       <div class="col-md-6">
         <div class="card border-secondary p-3 position-relative${completedClass}" data-task-id="${task.id}">
-          <!-- Botones superiores: papelera circular a la izquierda y check de completado a la derecha -->
           <div class="position-absolute top-0 end-0 m-2 d-flex align-items-center gap-1">
             <button
               type="button"
@@ -116,36 +199,33 @@ class TaskManager {
             </button>
           </div>
 
-          <!-- [Cambio numeración visual] Muestra el número correlativo visible (1, 2, ...) conservando data-task-id="${task.id}" -->
-          <h6 class="text-muted fw-bold">Tarea ${displayNumber}</h6>
+          <h6 class="text-muted fw-bold">Tarea ${displayNumber} ${checklistBadge}</h6>
           <h5 class="card-title">${task.name}</h5>
           <p class="card-text fw-semibold text-muted small">${task.description}</p>
 
-          <!-- Fecha corta (DD/MM) y estado actual de la tarea -->
           <div class="mt-2 mb-2 pt-2 border-top border-light d-flex align-items-center justify-content-between gap-2">
             <span class="badge bg-secondary text-dark small"><i class="bi bi-clock"></i> ${displayDate}</span>
             <span class="badge ${statusBadgeClass} small fw-bold">${task.status}</span>
           </div>
 
-          <button type="button" class="btn btn-outline-light mx-auto btn-sm">Detalles</button>
+          <button type="button" class="btn btn-outline-light mx-auto btn-sm btn-detail-task">Detalles</button>
         </div>
       </div>
     `;
   }
 
-  // Convierte todas las tareas de this.tasks en HTML y las pinta dentro de #tasksContainer
+  // Pinta todas las tareas dentro de #tasksContainer
   render() {
     const tasksContainer = document.querySelector("#tasksContainer");
     if (!tasksContainer) return;
 
-    // [Cambio numeración visual] Envía index + 1 como número visual de la tarjeta sin modificar task.id
     const tasksHtmlList = this.tasks.map((task, index) =>
       this.createTaskHtml(task, index + 1)
     );
     tasksContainer.innerHTML = tasksHtmlList.join("");
   }
 
-  // [Sprint 3 - Tarea 8] Guarda las tareas y currentId en localStorage de forma segura
+  // Guarda las tareas y currentId en localStorage
   save() {
     try {
       localStorage.setItem("tasks", JSON.stringify(this.tasks));
@@ -155,7 +235,7 @@ class TaskManager {
     }
   }
 
-  // [Sprint 3 - Tarea 8] Carga las tareas y currentId desde localStorage al iniciar o recargar
+  // Carga las tareas y currentId desde localStorage y normaliza campos opcionales
   load() {
     try {
       const tasksJson = localStorage.getItem("tasks");
@@ -164,7 +244,17 @@ class TaskManager {
       if (tasksJson) {
         const parsedTasks = JSON.parse(tasksJson);
         if (Array.isArray(parsedTasks)) {
-          this.tasks = parsedTasks;
+          this.tasks = parsedTasks.map((task) => {
+            const items = Array.isArray(task.checklist) ? task.checklist : [];
+            return {
+              ...task,
+              checklist: items,
+              hasChecklist:
+                typeof task.hasChecklist === "boolean"
+                  ? task.hasChecklist
+                  : items.length > 0
+            };
+          });
         }
       }
 
