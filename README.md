@@ -25,3 +25,5 @@ El Planificador de Tareas es una herramienta web orientada a la organización pe
 ## Sprint 3 — Actualización, Persistencia Completa, Modal de Detalles y Mejoras de UI
 * **Actualización de tareas y persistencia en `localStorage`:** integración de `getTaskById()`, `save()` y `load()` para conservar `this.tasks` (mediante `JSON.stringify()` / `JSON.parse()`) y `currentId` (convertido entre `String` y `Number`) al recargar o volver a abrir la aplicación.
 * **Modal de detalles y *checklist* opcional:** edición de título, descripción y estado desde el modal, con opción para activar o quitar un *checklist* por tarea y ver su progreso.
+* * **Visuales previos actualizados:** configuración previa del botón de cambio de modo (aun por definir el cambio completo del modo con los tonos).
+
