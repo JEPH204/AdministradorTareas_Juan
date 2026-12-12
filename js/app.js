@@ -394,6 +394,9 @@ function renderCalendar(todayStr, week) {
         .join("");
 }
 
+// Cuantas tareas se ven por columna antes de mostrar el boton "Ver N mas"
+const COLUMN_TASK_LIMIT = 8;
+
 // Pinta las columnas con sus tareas.
 // En "Tablero" cada tarea es una tarjeta y las columnas van lado a lado;
 // en "Lista" cada tarea es una fila de 52 px y las columnas van una debajo de otra
@@ -408,13 +411,27 @@ function renderBoard(columns, todayStr) {
 
     board.innerHTML = columns
         .map((column) => {
+            // Con muchas tareas solo se muestran las primeras COLUMN_TASK_LIMIT;
+            // el resto aparece al pulsar "Ver N mas" (y se esconde con "Ver menos")
+            const isExpanded = uiState.expandedColumns.includes(column.key);
+            const visibleTasks = isExpanded ? column.tasks : column.tasks.slice(0, COLUMN_TASK_LIMIT);
+            const hiddenCount = column.tasks.length - visibleTasks.length;
+
             const cardsHtml = column.tasks.length > 0
-                ? column.tasks
+                ? visibleTasks
                     .map((task) => isList
                         ? taskManager.createTaskRowHtml(task, todayStr)
                         : taskManager.createTaskHtml(task, todayStr))
                     .join("")
                 : `<p class="column-empty">${column.emptyText}</p>`;
+
+            // Boton "Ver N mas" si quedan tareas escondidas, o "Ver menos" si ya se desplego
+            let moreHtml = "";
+            if (hiddenCount > 0) {
+                moreHtml = `<button type="button" class="show-more" data-action="expand" data-column="${column.key}">Ver ${hiddenCount} más</button>`;
+            } else if (isExpanded && column.tasks.length > COLUMN_TASK_LIMIT) {
+                moreHtml = `<button type="button" class="show-more" data-action="collapse" data-column="${column.key}">Ver menos</button>`;
+            }
 
             // "+ Añadir aquí" solo en las columnas que tienen fecha para proponer
             const addHereHtml = column.addDate
@@ -428,7 +445,7 @@ function renderBoard(columns, todayStr) {
                         <h2 class="column-title">${column.title}</h2>
                         <span class="column-count">${column.tasks.length}</span>
                     </div>
-                    <div class="column-body">${cardsHtml}</div>
+                    <div class="column-body">${cardsHtml}${moreHtml}</div>
                     ${addHereHtml}
                 </div>
             `;
@@ -785,6 +802,15 @@ if (board) {
             return;
         }
 
+        // "Ver N mas" / "Ver menos": se recuerda que columnas estan desplegadas
+        if (action === "expand" || action === "collapse") {
+            const key = actionElement.dataset.column;
+            uiState.expandedColumns = uiState.expandedColumns.filter((item) => item !== key);
+            if (action === "expand") uiState.expandedColumns.push(key);
+            renderApp();
+            return;
+        }
+
         const card = actionElement.closest("[data-task-id]");
         if (!card) return;
         const taskId = Number(card.dataset.taskId);
@@ -835,6 +861,8 @@ if (filterList) {
         uiState.view = button.dataset.view;
         uiState.selectedDay = null;
         uiState.calendarMonth = getTodayDateStr().slice(0, 7);
+        // Al cambiar de filtro las columnas vuelven a mostrarse recogidas
+        uiState.expandedColumns = [];
         renderApp();
         closeSidebarIfOpen();
     });
@@ -861,6 +889,7 @@ if (miniCal) {
             uiState.selectedDay = dateStr;
             // Si el dia es del mes anterior o siguiente, el calendario salta a ese mes
             uiState.calendarMonth = dateStr.slice(0, 7);
+            uiState.expandedColumns = [];
             renderApp();
             closeSidebarIfOpen();
         }
