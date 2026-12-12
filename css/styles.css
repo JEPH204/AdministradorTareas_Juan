@@ -151,15 +151,6 @@ body {
     }
 }
 
-/* Encabezado superior con efecto cristal (desenfoca lo que hay detras) */
-header {
-    background-color: var(--side);
-    color: var(--text);
-    border-bottom: 1px solid var(--border);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-}
-
 /* =========================================================
    TARJETAS (CARDS)
    ========================================================= */
@@ -191,17 +182,6 @@ header {
 /* Titulo de la tarea completada en verde */
 .card.task-completed .card-title {
     color: var(--success-text);
-}
-
-/* Cuadro del calendario estatico (se cambia por el calendario real en el paso 4) */
-.calendar-placeholder {
-    background-color: var(--soft);
-    color: var(--muted);
-}
-
-/* Linea separadora entre las tareas de MIS TAREAS HOY */
-.today-item {
-    border-bottom: 1px solid var(--col-border);
 }
 
 /* =========================================================
@@ -383,102 +363,679 @@ body .swal2-container .swal2-html-container {
 }
 
 /* =========================================================
-   SWITCH SOL / LUNA (se cambia por los botones Claro / Oscuro en el paso 2)
+   LAYOUT GENERAL: barra lateral + zona principal
    ========================================================= */
 
-/* El checkbox real se oculta; solo se ve el switch dibujado */
-.theme-switch-input {
-    display: none;
+/* Contenedor de toda la app: barra lateral a la izquierda y contenido a la derecha */
+.app-shell {
+    display: flex;
+    gap: 24px;
+    min-height: 100vh;
+    padding: 16px;
 }
 
-/* Riel del switch: cielo azul de dia */
-.theme-switch-label {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    width: 72px;
-    height: 36px;
-    padding: 4px;
-    border-radius: 999px;
-    cursor: pointer;
-    background: linear-gradient(135deg, #6ab7ff, #bfe3ff);
-    box-shadow: inset 0 2px 6px rgba(0, 0, 0, .25), 0 4px 12px rgba(0, 0, 0, .2);
-    transition: background .35s ease;
-    flex-shrink: 0;
-}
-
-/* Circulo que se desliza con el icono de sol o luna */
-.theme-switch-thumb {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: #2c3142;
-    color: #ffc107;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: .9rem;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, .35);
-    transform: translateX(0);
-    transition: transform .35s cubic-bezier(.4, 0, .2, 1), background-color .35s ease, color .35s ease;
-}
-
-/* Modo oscuro activado: el riel se vuelve cielo de noche con estrellas */
-.theme-switch-input:checked + .theme-switch-label {
-    background: radial-gradient(circle at 25% 30%, rgba(255, 255, 255, .35) 1px, transparent 1.5px),
-                linear-gradient(135deg, #1b2440, #0d1221);
-    background-size: 18px 18px, cover;
-}
-
-/* Modo oscuro activado: el circulo se mueve a la derecha */
-.theme-switch-input:checked + .theme-switch-label .theme-switch-thumb {
-    transform: translateX(36px);
-    background: #181c28;
-    color: #f8f9fa;
+/* Zona principal: ocupa todo el espacio que deja la barra lateral */
+.main-area {
+    flex: 1;
+    min-width: 0;
 }
 
 /* =========================================================
-   RESPONSIVE: pantallas de tablet y celular (hasta 768 px)
-   (es para el layout actual; se rehace en el paso 7)
+   BARRA LATERAL
    ========================================================= */
-@media (max-width: 768px) {
-    /* Las columnas de la pagina y las tarjetas ocupan todo el ancho */
-    main > .row > [class*="col-"],
-    #tasksContainer > [class*="col-"] {
-        flex: 0 0 100%;
-        max-width: 100%;
-        width: 100%;
+
+/* En celular/tablet la barra es un panel deslizable: ancho y fondo del panel */
+.sidebar {
+    --bs-offcanvas-width: 300px;
+    --bs-offcanvas-bg: var(--modal);
+    --bs-offcanvas-color: var(--text);
+}
+
+/* Sin relleno extra: el relleno lo pone .sidebar-inner */
+.sidebar .offcanvas-body {
+    padding: 0;
+}
+
+/* En escritorio la barra queda fija a la izquierda mientras se hace scroll */
+@media (min-width: 992px) {
+    .sidebar {
+        width: 256px;
+        flex-shrink: 0;
+        position: sticky;
+        top: 16px;
+        height: calc(100vh - 32px);
     }
 
-    /* Boton AGREGAR TAREA a lo ancho en celular.
-       Aqui si va !important porque la clase w-50 de Bootstrap tambien lo usa */
-    .btn-add-task {
-        width: 100% !important;
-        max-width: 280px;
-        white-space: nowrap;
-        text-align: center;
+    .sidebar .offcanvas-body {
+        height: 100%;
+    }
+}
+
+/* Caja de cristal de la barra lateral (Bootstrap deja transparente el panel
+   en escritorio, por eso el fondo va en esta caja interna) */
+.sidebar-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    height: 100%;
+    padding: 20px;
+    background-color: var(--side);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    overflow-y: auto;
+}
+
+/* Saludo de arriba: grande y en negrita */
+.sidebar-greeting {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0;
+}
+
+/* Lista de filtros, uno debajo del otro */
+.filter-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* Boton de filtro: nombre a la izquierda y conteo a la derecha */
+.filter-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text);
+    font-weight: 500;
+    text-align: left;
+}
+
+/* Al pasar el mouse y en el filtro activo se pinta el fondo suave */
+.filter-btn:hover,
+.filter-btn.is-active {
+    background-color: var(--soft);
+}
+
+/* El filtro activo va en negrita */
+.filter-btn.is-active {
+    font-weight: 700;
+}
+
+/* Numero de tareas del filtro, mas pequeno y apagado */
+.filter-count {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* =========================================================
+   MINI CALENDARIO
+   ========================================================= */
+
+/* Fila de arriba: flecha, nombre del mes y flecha */
+.mini-cal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+/* Nombre del mes */
+.mini-cal-month {
+    font-weight: 700;
+    font-size: 14px;
+}
+
+/* Flechas para cambiar de mes */
+.mini-cal-nav {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mini-cal-nav:hover {
+    background-color: var(--soft);
+}
+
+/* Cuadricula de 7 columnas (lunes a domingo) */
+.mini-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+}
+
+/* Letras de los dias de la semana */
+.mini-cal-weekdays span {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    padding-bottom: 4px;
+}
+
+/* Cada dia: numero arriba y punto abajo */
+.cal-day {
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    font-size: 12px;
+    line-height: 1;
+}
+
+.cal-day:hover {
+    background-color: var(--soft);
+}
+
+/* Dias del mes anterior o siguiente, mas apagados */
+.cal-day.is-other-month {
+    color: var(--muted);
+    opacity: .5;
+}
+
+/* Dias que cubre el filtro activo (la semana o solo hoy) */
+.cal-day.in-range {
+    background-color: var(--soft);
+}
+
+/* Hoy: borde fino con el color principal */
+.cal-day.is-today {
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+    font-weight: 700;
+}
+
+/* Dia elegido con clic: relleno con el color principal */
+.cal-day.is-selected {
+    background-color: var(--accent);
+    color: var(--on-accent);
+}
+
+/* Punto de 4 px: hay tareas pendientes ese dia */
+.cal-dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background-color: var(--accent);
+}
+
+/* Punto apagado: ese dia solo hay tareas completadas */
+.cal-dot.is-done {
+    background-color: var(--muted);
+}
+
+/* Dia libre: el punto existe pero no se ve (asi los numeros no se mueven) */
+.cal-dot.is-empty {
+    background-color: transparent;
+}
+
+/* En el dia elegido el punto cambia de color para seguir viendose */
+.cal-day.is-selected .cal-dot:not(.is-empty) {
+    background-color: var(--on-accent);
+}
+
+/* =========================================================
+   PROGRESO SEMANAL Y SELECTOR DE TEMA
+   ========================================================= */
+
+/* Tarjetita del progreso semanal */
+.week-progress {
+    padding: 14px;
+    border-radius: 14px;
+    background-color: var(--col);
+    border: 1px solid var(--col-border);
+}
+
+.week-progress-title {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.week-progress-value {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* Barra fina del progreso */
+.week-progress .progress {
+    height: 6px;
+}
+
+/* Selector de botones en pildora (se usa para Claro/Oscuro y Tablero/Lista) */
+.segmented {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 999px;
+    background-color: var(--col);
+    border: 1px solid var(--col-border);
+}
+
+/* Cada opcion del selector */
+.segmented button {
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    min-height: 34px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Opcion elegida: fondo con el color principal */
+.segmented button.is-active {
+    background-color: var(--accent);
+    color: var(--on-accent);
+}
+
+/* Version a lo ancho: las opciones se reparten el espacio */
+.segmented-block {
+    display: flex;
+}
+
+.segmented-block button {
+    flex: 1;
+}
+
+/* El selector de tema se empuja hasta el fondo de la barra lateral */
+.theme-toggle {
+    margin-top: auto;
+}
+
+/* =========================================================
+   BARRA SUPERIOR (solo celular/tablet)
+   ========================================================= */
+
+/* Barra con menu, saludo y boton de nueva tarea */
+.topbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding: 8px 12px;
+    background-color: var(--side);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+/* Saludo de la barra superior */
+.topbar-greeting {
+    flex: 1;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+/* Boton redondo de icono (menu) de 44 px para que sea facil tocarlo */
+.icon-btn {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text);
+    font-size: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* =========================================================
+   ENCABEZADO DE LA ZONA PRINCIPAL
+   ========================================================= */
+
+/* Texto a la izquierda y acciones a la derecha; baja de linea si no cabe */
+.main-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+/* "Filtro: ..." en texto pequeno */
+.filter-label {
+    margin: 0 0 4px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* Titulo grande en mayusculas */
+.main-title {
+    margin: 0 0 12px;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+}
+
+/* Fila de chips con los conteos */
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* Chip: pildora con un conteo */
+.chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background-color: var(--col);
+    border: 1px solid var(--col-border);
+    font-size: 13px;
+    color: var(--text);
+}
+
+/* Chip de tareas atrasadas en rojo */
+.chip-danger {
+    background-color: var(--danger-soft);
+    border-color: transparent;
+    color: var(--danger);
+}
+
+/* Selector de vista y boton de nueva tarea, uno al lado del otro */
+.header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+/* =========================================================
+   TABLERO Y COLUMNAS
+   ========================================================= */
+
+/* Tres columnas del mismo ancho */
+.board {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+}
+
+/* Columna: caja de cristal con encabezado, tarjetas y boton de anadir */
+.board-column {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    background-color: var(--col);
+    border: 1px solid var(--col-border);
+    border-radius: 18px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+/* Encabezado de la columna: punto de color, nombre y conteo */
+.column-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px;
+}
+
+/* Punto de color de la columna (el color llega con la variable --dot) */
+.column-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--dot, var(--accent));
+}
+
+/* Nombre de la columna en mayusculas con letras separadas */
+.column-title {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+/* Conteo de tareas de la columna, pegado a la derecha */
+.column-count {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+/* Tarjetas apiladas dentro de la columna */
+.column-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* Mensaje corto cuando la columna no tiene tareas */
+.column-empty {
+    padding: 16px 8px;
+    font-size: 13px;
+    color: var(--muted);
+    text-align: center;
+}
+
+/* Boton "+ Anadir aqui" con borde punteado */
+.add-here {
+    min-height: 40px;
+    padding: 8px;
+    border: 1.5px dashed var(--border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.add-here:hover {
+    background-color: var(--soft);
+    color: var(--text);
+}
+
+/* =========================================================
+   TARJETA DE TAREA (diseno nuevo)
+   ========================================================= */
+
+/* Caja de la tarjeta */
+.task-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    background-color: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+/* Al pasar el mouse la tarjeta sube un poco */
+.task-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+}
+
+/* Tarjeta completada un poco transparente para que pese menos */
+.task-card.is-completed {
+    opacity: .75;
+}
+
+/* Fila de arriba: etiquetas a la izquierda y boton de completar a la derecha */
+.task-card-top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+/* Etiqueta en pildora y mayusculas */
+.tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+/* Colores de cada categoria */
+.tag-estudio {
+    background-color: var(--tag-estudio-bg);
+    color: var(--tag-estudio-text);
+}
+
+.tag-trabajo {
+    background-color: var(--tag-trabajo-bg);
+    color: var(--tag-trabajo-text);
+}
+
+.tag-personal {
+    background-color: var(--tag-personal-bg);
+    color: var(--tag-personal-text);
+}
+
+/* Etiqueta ATRASADA en rojo */
+.tag-overdue {
+    background-color: var(--danger-soft);
+    color: var(--danger);
+}
+
+/* Boton redondo de 28 px para completar: pendiente = solo borde */
+.task-check {
+    margin-left: auto;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    padding: 0;
+    border: 2px solid var(--muted);
+    border-radius: 50%;
+    background: transparent;
+    color: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+}
+
+/* Al pasar el mouse se insinua el verde de completar */
+.task-check:hover {
+    border-color: var(--success);
+}
+
+/* Completada: circulo verde relleno con el check visible */
+.task-card.is-completed .task-check {
+    background-color: var(--success);
+    border-color: var(--success);
+    color: #fff;
+}
+
+/* Titulo: es un boton que abre el detalle, pero se ve como texto */
+.task-title {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+/* Titulo tachado cuando la tarea esta completada */
+.task-card.is-completed .task-title {
+    text-decoration: line-through;
+}
+
+/* Descripcion corta en color apagado */
+.task-desc {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+/* Progreso del checklist: barra fina y texto "2/5" */
+.task-progress {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.task-progress .progress {
+    flex: 1;
+    height: 6px;
+}
+
+/* Pie de la tarjeta: fecha a la izquierda y "Detalles" a la derecha */
+.task-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 8px;
+    border-top: 1px solid var(--col-border);
+    font-size: 12px;
+    color: var(--muted);
+}
+
+/* Enlace "Detalles ->" */
+.task-details {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Contorno visible al navegar con teclado en los botones que parecen texto */
+.task-title:focus-visible,
+.task-details:focus-visible,
+.cal-day:focus-visible,
+.filter-btn:focus-visible {
+    outline: 2px solid var(--week);
+    outline-offset: 2px;
+}
+
+/* =========================================================
+   RESPONSIVE (base; el ajuste completo llega en el paso 7)
+   ========================================================= */
+@media (max-width: 991.98px) {
+    /* Menos margen alrededor y una sola columna de contenido */
+    .app-shell {
+        padding: 12px;
     }
 
-    /* Las filas con varios elementos pueden bajar a otra linea si no caben */
-    .card .d-flex,
-    #todayTasksList li {
-        flex-wrap: wrap;
-        min-width: 0;
-    }
-
-    /* Las etiquetas largas se parten en varias lineas en vez de salirse */
-    .card .badge,
-    #todayTasksList .badge {
-        max-width: 100%;
-        white-space: normal;
-        text-align: left;
-    }
-
-    /* Titulos y descripciones largas se cortan para no romper la tarjeta */
-    .card .card-title,
-    .card .card-text,
-    #todayTasksList .text-truncate {
-        min-width: 0;
-        overflow-wrap: anywhere;
+    /* Por ahora las columnas del tablero se apilan */
+    .board {
+        grid-template-columns: 1fr;
     }
 }

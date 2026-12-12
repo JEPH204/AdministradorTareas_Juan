@@ -14,6 +14,13 @@ const newTaskEndDateInput = document.querySelector("#newTaskEndDateInput");
 const toggleRangeBtn = document.querySelector("#toggleRangeBtn");
 const endDateWrapper = document.querySelector("#endDateWrapper");
 
+// Modal "Nueva tarea" que contiene el formulario
+const newTaskModalEl = document.querySelector("#newTaskModal");
+const newTaskModal =
+    newTaskModalEl && typeof bootstrap !== "undefined"
+        ? bootstrap.Modal.getOrCreateInstance(newTaskModalEl)
+        : null;
+
 // Referencias del modal de detalles y checklist opcional
 const taskDetailModalEl = document.querySelector("#taskDetailModal");
 const taskDetailModal =
@@ -433,6 +440,9 @@ if (taskForm) {
                 }
             }
             syncDateInputsMin();
+
+            // Cierra el modal "Nueva tarea" porque la tarea ya se guardo
+            if (newTaskModal) newTaskModal.hide();
         }
     });
 }
@@ -630,12 +640,12 @@ if (checklistItemsContainer) {
 // Tema claro / oscuro: se aplica solo en <html data-bs-theme> y se recuerda en localStorage.
 // El script del <head> ya aplico el tema guardado antes de pintar (sin parpadeo).
 const THEME_STORAGE_KEY = "theme";
-const themeToggleSwitch = document.querySelector("#themeToggleSwitch");
-const themeSwitchIcon = document.querySelector("#themeSwitchIcon");
-const themeSwitchText = document.querySelector("#themeSwitchText");
 
-function applyThemeState(isDark) {
-    const theme = isDark ? "dark" : "light";
+// Botones Claro / Oscuro de la barra lateral (cada uno dice su tema en data-theme-value)
+const themeButtons = document.querySelectorAll("[data-theme-value]");
+
+// Pone el tema en <html>, lo guarda y marca como activo el boton que corresponde
+function applyThemeState(theme) {
     document.documentElement.setAttribute("data-bs-theme", theme);
     try {
         localStorage.setItem(THEME_STORAGE_KEY, theme);
@@ -643,19 +653,19 @@ function applyThemeState(isDark) {
         console.error("No se pudo guardar el tema:", error);
     }
 
-    if (themeSwitchIcon) {
-        themeSwitchIcon.className = isDark ? "bi bi-moon-stars-fill" : "bi bi-sun-fill";
-    }
-    if (themeSwitchText) {
-        themeSwitchText.textContent = isDark ? "Modo Oscuro" : "Modo Claro";
-    }
-}
-
-if (themeToggleSwitch) {
-    // El switch arranca con el tema que ya tiene <html>
-    themeToggleSwitch.checked = document.documentElement.getAttribute("data-bs-theme") !== "light";
-    applyThemeState(themeToggleSwitch.checked);
-    themeToggleSwitch.addEventListener("change", () => {
-        applyThemeState(themeToggleSwitch.checked);
+    themeButtons.forEach((button) => {
+        const isActive = button.dataset.themeValue === theme;
+        button.classList.toggle("is-active", isActive);
+        button.setAttribute("aria-pressed", String(isActive));
     });
 }
+
+// Al hacer clic en Claro u Oscuro se cambia el tema
+themeButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+        applyThemeState(button.dataset.themeValue);
+    });
+});
+
+// Al cargar, los botones arrancan marcando el tema que ya tiene <html>
+applyThemeState(document.documentElement.getAttribute("data-bs-theme") === "light" ? "light" : "dark");
