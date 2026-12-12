@@ -1,32 +1,145 @@
-/* PALETA DE COLORES UI (Estilo Nocturno) */
-:root {
-    --fondo-pagina: #1b1e2b;   /* Color gris/azulado del fondo general de la página */
-    --fondo-tarjetas: #13151f; /* Color azul muy oscuro para contenedores y tarjetas */
-    /* [Cambio Glassmorphism] Variables semitransparentes y de desenfoque para modo oscuro */
-    --glass-card-bg: rgba(19, 21, 31, 0.72);
-    --glass-header-bg: rgba(10, 12, 18, 0.78);
-    --glass-border: rgba(255, 255, 255, 0.14);
-    --glass-blur: blur(12px);
+/* =========================================================
+   TEMA: colores del modo oscuro y del modo claro
+   Todo el color de la pagina sale de estas variables.
+   El tema activo lo decide el atributo data-bs-theme de <html>
+   (lo pone el script del <head> y el switch de tema en app.js).
+   ========================================================= */
+
+/* Colores del modo oscuro */
+:root[data-bs-theme="dark"] {
+    /* Fondo de la pagina: color base y brillos morado y verde */
+    --bg: #121624;
+    --bg-image:
+        radial-gradient(circle at 15% 15%, rgba(108, 52, 224, .22), transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(46, 204, 113, .14), transparent 40%),
+        linear-gradient(160deg, #121624 0%, #191e30 55%, #111522 100%);
+
+    /* Fondos translucidos: barra lateral, columnas y tarjetas */
+    --side: rgba(10, 12, 18, .72);
+    --col: rgba(19, 21, 31, .55);
+    --card: rgba(28, 33, 54, .78);
+
+    /* Bordes suaves tipo cristal */
+    --border: rgba(255, 255, 255, .14);
+    --col-border: rgba(255, 255, 255, .10);
+
+    /* Texto principal y texto secundario (mas apagado) */
+    --text: #F8F9FA;
+    --muted: #A9B0C2;
+
+    /* Color del boton principal y el texto que va encima de el */
+    --accent: #F8F9FA;
+    --on-accent: #13151F;
+
+    /* Fondo suave para resaltar algo sin que grite (filtro activo, etiquetas) */
+    --soft: rgba(255, 255, 255, .10);
+
+    /* Colores con significado: completado, semana y peligro/atrasado */
+    --success: #2ECC71;
+    --week: #7AA2F7;
+    --danger: #FF8F80;
+    --danger-soft: rgba(255, 143, 128, .14);
+
+    /* Etiquetas de categoria: fondo y texto de cada una */
+    --tag-estudio-bg: rgba(167, 139, 250, .18);
+    --tag-estudio-text: #CDBCFF;
+    --tag-trabajo-bg: rgba(96, 165, 250, .18);
+    --tag-trabajo-text: #A9CCFF;
+    --tag-personal-bg: rgba(74, 222, 128, .16);
+    --tag-personal-text: #9BE8B5;
+
+    /* Colores de apoyo sacados de la misma paleta */
+    --modal: rgba(24, 28, 46, .92);          /* fondo de los modales y alertas */
+    --input-bg: rgba(255, 255, 255, .06);    /* fondo de los campos del formulario */
+    --success-soft: rgba(46, 204, 113, .14); /* tinte verde de las tareas completadas */
+    --success-text: #8CE9B0;                 /* texto verde que se lee bien sobre ese tinte */
+    --focus-ring: rgba(122, 162, 247, .25);  /* halo azul al hacer clic en un campo */
+    --shadow: 0 .5rem 1rem rgba(0, 0, 0, .45);
+
+    /* Le decimos a Bootstrap que use nuestros colores en sus componentes */
+    --bs-body-bg: var(--bg);
+    --bs-body-color: var(--text);
+    --bs-emphasis-color: var(--text);
+    --bs-heading-color: var(--text);
+    --bs-secondary-color: var(--muted);
+    --bs-border-color: var(--border);
 }
 
-/* Fondo ambiental suave para dar profundidad al glassmorphism */
+/* Colores del modo claro (mismas variables, otros valores) */
+:root[data-bs-theme="light"] {
+    /* Fondo gris claro, nunca blanco puro, con los mismos brillos mas suaves */
+    --bg: #E4E6EE;
+    --bg-image:
+        radial-gradient(circle at 15% 15%, rgba(108, 52, 224, .14), transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(46, 204, 113, .12), transparent 40%),
+        linear-gradient(160deg, #E4E6EE 0%, #DCDFEA 55%, #E2E4EC 100%);
+
+    /* Fondos translucidos claros */
+    --side: rgba(255, 255, 255, .45);
+    --col: rgba(255, 255, 255, .38);
+    --card: rgba(255, 255, 255, .62);
+
+    /* Bordes oscuros muy suaves */
+    --border: rgba(19, 21, 31, .12);
+    --col-border: rgba(19, 21, 31, .08);
+
+    /* Texto oscuro para que se lea bien sobre fondo claro */
+    --text: #1B1E2B;
+    --muted: #555B6E;
+
+    /* En claro el boton principal es oscuro con texto claro */
+    --accent: #1B1E2B;
+    --on-accent: #F8F9FA;
+
+    --soft: rgba(27, 30, 43, .08);
+
+    /* Verde, azul y rojo un poco mas oscuros para que se lean en claro */
+    --success: #1E9E57;
+    --week: #5B6FD6;
+    --danger: #A8321F;
+    --danger-soft: rgba(168, 50, 31, .10);
+
+    /* Etiquetas de categoria en modo claro */
+    --tag-estudio-bg: #DDD6EE;
+    --tag-estudio-text: #4A3896;
+    --tag-trabajo-bg: #D5DFEC;
+    --tag-trabajo-text: #1E4C87;
+    --tag-personal-bg: #D5E5D9;
+    --tag-personal-text: #1C6339;
+
+    /* Colores de apoyo en modo claro */
+    --modal: rgba(240, 241, 246, .94);
+    --input-bg: rgba(255, 255, 255, .70);
+    --success-soft: rgba(30, 158, 87, .12);
+    --success-text: #146C43;
+    --focus-ring: rgba(91, 111, 214, .25);
+    --shadow: 0 .5rem 1rem rgba(27, 30, 43, .12);
+
+    /* Bootstrap tambien usa nuestros colores en modo claro */
+    --bs-body-bg: var(--bg);
+    --bs-body-color: var(--text);
+    --bs-emphasis-color: var(--text);
+    --bs-heading-color: var(--text);
+    --bs-secondary-color: var(--muted);
+    --bs-border-color: var(--border);
+}
+
+/* =========================================================
+   BASE: fuente y fondo general de la pagina
+   ========================================================= */
+
+/* Fuente del sistema y fondo con brillos que se queda fijo al hacer scroll */
 body {
-    background-color: #121624 !important;
-    background-image:
-        radial-gradient(circle at 15% 15%, rgba(108, 52, 224, 0.22), transparent 45%),
-        radial-gradient(circle at 85% 20%, rgba(46, 204, 113, 0.14), transparent 40%),
-        linear-gradient(160deg, #121624 0%, #191e30 55%, #111522 100%) !important;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--bg);
+    background-image: var(--bg-image);
     background-attachment: fixed;
-    animation: fadeIn 0.5s ease-in-out;
+    color: var(--text);
+    min-height: 100vh;
+    animation: fadeIn .5s ease-in-out;
 }
 
-/* [Cambio Glassmorphism] Aplica translucidez y desenfoque suave al encabezado superior */
-header {
-    background-color: var(--glass-header-bg) !important;
-    backdrop-filter: var(--glass-blur);
-    -webkit-backdrop-filter: var(--glass-blur);
-}
-
+/* Animacion de entrada: la pagina aparece bajando un poquito */
 @keyframes fadeIn {
     from {
         opacity: 0;
@@ -38,127 +151,247 @@ header {
     }
 }
 
-/* ESTILOS Y EFECTOS DE LAS TARJETAS (CARDS) */
-.card {
-    /* [Cambio Glassmorphism] Fondo semitransparente y desenfoque para suavizar el modo oscuro */
-    background-color: var(--glass-card-bg) !important;
-    backdrop-filter: var(--glass-blur);
-    -webkit-backdrop-filter: var(--glass-blur);
-    border: 1px solid var(--glass-border) !important; /* Borde cristal sutil */
-    border-radius: 1rem;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+/* Encabezado superior con efecto cristal (desenfoca lo que hay detras) */
+header {
+    background-color: var(--side);
+    color: var(--text);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
 }
 
+/* =========================================================
+   TARJETAS (CARDS)
+   ========================================================= */
+
+/* Todas las tarjetas: fondo translucido, borde suave y esquinas redondeadas */
+.card {
+    --bs-card-bg: var(--card);
+    --bs-card-color: var(--text);
+    --bs-card-border-color: var(--border);
+    --bs-card-border-radius: 14px;
+    --bs-card-inner-border-radius: 13px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+/* Al pasar el mouse la tarjeta sube un poco y gana sombra */
 .card:hover {
     transform: translateY(-3px);
-    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.5) !important;
+    box-shadow: var(--shadow);
 }
 
-/* Estilo visual verde suave cuando una tarea se marca como completada */
+/* Tarea completada: borde verde y un tinte verde suave encima del fondo */
 .card.task-completed {
-    background-color: rgba(46, 204, 113, 0.13) !important;
-    border-color: rgba(46, 204, 113, 0.55) !important;
-    transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    --bs-card-border-color: var(--success);
+    background-image: linear-gradient(var(--success-soft), var(--success-soft));
 }
 
+/* Titulo de la tarea completada en verde */
 .card.task-completed .card-title {
-    color: #8ce9b0;
+    color: var(--success-text);
 }
 
-/* Base preparada para modo claro cuando se quite data-bs-theme="dark" */
-body:not([data-bs-theme="dark"]) .card.task-completed {
-    background-color: rgba(46, 204, 113, 0.16) !important;
-    border-color: rgba(25, 135, 84, 0.45) !important;
+/* Cuadro del calendario estatico (se cambia por el calendario real en el paso 4) */
+.calendar-placeholder {
+    background-color: var(--soft);
+    color: var(--muted);
 }
 
-body:not([data-bs-theme="dark"]) .card.task-completed .card-title {
-    color: #146c43;
+/* Linea separadora entre las tareas de MIS TAREAS HOY */
+.today-item {
+    border-bottom: 1px solid var(--col-border);
 }
 
-/* [Cambio Glassmorphism] Estilo cristalizado para los modales de SweetAlert2 en modo oscuro */
-.swal2-popup {
-    background: rgba(19, 21, 31, 0.88) !important;
-    backdrop-filter: var(--glass-blur);
-    -webkit-backdrop-filter: var(--glass-blur);
-    border: 1px solid var(--glass-border) !important;
-    border-radius: 1rem !important;
-}
+/* =========================================================
+   ETIQUETAS (BADGES)
+   ========================================================= */
 
-/* EFECTOS EN LOS CONTADORES / ETIQUETAS (BADGES) */
+/* Todas las etiquetas con forma de pildora */
 .badge {
-    border-radius: 50rem; /* Forma de píldora */
-    padding: 0.4em 0.65em;
-    transition: all 0.2s ease-in-out;
+    border-radius: 999px;
+    padding: .4em .65em;
+    transition: all .2s ease-in-out;
 }
 
+/* Al pasar el mouse la etiqueta crece un poquito y se ilumina */
 .badge:hover {
     transform: scale(1.05);
     filter: brightness(1.15);
     cursor: pointer;
 }
 
-/* ESTILOS DE CAMPOS DEL FORMULARIO */
-.form-control {
-    border-radius: 0.95rem; /* Bordes redondeados en inputs y textarea */
+/* Etiqueta neutra: fondo suave y texto normal (fecha, estado pendiente, checklist) */
+.badge-soft {
+    background-color: var(--soft);
+    color: var(--text);
 }
 
-/* ESTILOS DE BOTONES GENERALES */
+/* Etiqueta verde para el estado COMPLETADA */
+.badge-success-soft {
+    background-color: var(--success-soft);
+    color: var(--success-text);
+}
+
+/* =========================================================
+   BOTONES
+   ========================================================= */
+
+/* Todos los botones con forma de pildora */
 .btn {
-    border-radius: 50rem; /* Botones redondeados tipo píldora */
+    border-radius: 999px;
     padding-left: 1.25rem;
     padding-right: 1.25rem;
 }
 
-/* Botones circulares compactos de acción en la esquina superior de cada tarjeta */
-.btn-toggle-complete,
-.delete-button {
+/* Boton principal (AGREGAR TAREA, Cerrar): usa el color --accent del tema */
+.btn-accent {
+    --bs-btn-bg: var(--accent);
+    --bs-btn-color: var(--on-accent);
+    --bs-btn-border-color: var(--accent);
+    --bs-btn-hover-bg: var(--accent);
+    --bs-btn-hover-color: var(--on-accent);
+    --bs-btn-hover-border-color: var(--accent);
+    --bs-btn-active-bg: var(--accent);
+    --bs-btn-active-color: var(--on-accent);
+    --bs-btn-active-border-color: var(--accent);
+    --bs-btn-disabled-bg: var(--accent);
+    --bs-btn-disabled-color: var(--on-accent);
+    --bs-btn-disabled-border-color: var(--accent);
+}
+
+/* Al pasar el mouse el boton principal se oscurece un poco */
+.btn-accent:hover {
+    filter: brightness(.9);
+}
+
+/* Boton secundario: transparente, con borde y un fondo suave al pasar el mouse */
+.btn-ghost {
+    --bs-btn-color: var(--text);
+    --bs-btn-border-color: var(--border);
+    --bs-btn-hover-bg: var(--soft);
+    --bs-btn-hover-color: var(--text);
+    --bs-btn-hover-border-color: var(--border);
+    --bs-btn-active-bg: var(--soft);
+    --bs-btn-active-color: var(--text);
+    --bs-btn-active-border-color: var(--border);
+}
+
+/* Botones redondos de completar y eliminar en la esquina de cada tarjeta */
+.btn.btn-toggle-complete,
+.btn.delete-button {
     width: 32px;
     height: 32px;
-    padding: 0 !important; /* Evita que el padding general de .btn deforme el círculo */
-    border-radius: 50% !important;
+    padding: 0;
+    border-radius: 50%;
     display: inline-flex;
     align-items: center;
     justify-content: center;
 }
 
-/* Efecto glassmorphism para el modal de detalles y sus controles */
-#taskDetailModal .modal-content {
-    background: linear-gradient(145deg, rgba(28, 33, 54, 0.86), rgba(18, 22, 38, 0.9)) !important;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(138, 180, 248, 0.28) !important;
-    box-shadow: 0 1.25rem 3rem rgba(0, 0, 0, 0.55);
+/* =========================================================
+   FORMULARIOS
+   ========================================================= */
+
+/* Campos de texto, fecha y selects con los colores del tema y bordes redondeados */
+.form-control,
+.form-select {
+    background-color: var(--input-bg);
+    border-color: var(--border);
+    color: var(--text);
+    border-radius: .95rem;
 }
 
-#taskDetailModal .modal-header,
-#taskDetailModal .modal-footer {
-    border-color: rgba(255, 255, 255, 0.12) !important;
+/* Campo seleccionado: borde azul y un halo suave para saber donde se escribe */
+.form-control:focus,
+.form-select:focus {
+    background-color: var(--input-bg);
+    border-color: var(--week);
+    color: var(--text);
+    box-shadow: 0 0 0 .2rem var(--focus-ring);
 }
 
-#taskDetailModal .form-control,
-#taskDetailModal .form-select {
-    background-color: rgba(255, 255, 255, 0.06) !important;
-    border-color: rgba(255, 255, 255, 0.18) !important;
-    color: #f8f9fa !important;
+/* Texto de ejemplo dentro de los campos, en color apagado */
+.form-control::placeholder {
+    color: var(--muted);
 }
 
-#taskDetailModal .form-control:focus,
-#taskDetailModal .form-select:focus {
-    background-color: rgba(255, 255, 255, 0.09) !important;
-    border-color: #7aa2f7 !important;
-    box-shadow: 0 0 0 0.2rem rgba(122, 162, 247, 0.2) !important;
+/* Opciones de la lista desplegable con fondo solido para que se lean */
+.form-select option {
+    background-color: var(--bg);
+    color: var(--text);
 }
 
-#taskDetailModal .form-select option {
-    background-color: #181c2e;
-    color: #f8f9fa;
+/* =========================================================
+   PROGRESO Y LISTAS
+   ========================================================= */
+
+/* Fondo de la barra de progreso (la parte vacia) */
+.progress {
+    --bs-progress-bg: var(--soft);
 }
 
-/* Switch deslizable sol / luna para alternar Modo Oscuro y Modo Claro */
+/* Parte llena de la barra de progreso en verde */
+.progress-bar {
+    --bs-progress-bar-bg: var(--success);
+}
+
+/* Lista del checklist: sin fondo propio y con lineas suaves entre elementos */
+.list-group {
+    --bs-list-group-bg: transparent;
+    --bs-list-group-color: var(--text);
+    --bs-list-group-border-color: var(--col-border);
+}
+
+/* =========================================================
+   MODALES Y ALERTAS
+   ========================================================= */
+
+/* Modal de detalles: fondo, texto y bordes segun el tema */
+.modal {
+    --bs-modal-bg: var(--modal);
+    --bs-modal-color: var(--text);
+    --bs-modal-border-color: var(--border);
+    --bs-modal-header-border-color: var(--col-border);
+    --bs-modal-footer-border-color: var(--col-border);
+}
+
+/* Efecto cristal y sombra en la caja del modal */
+.modal-content {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: var(--shadow);
+}
+
+/* Alertas de SweetAlert2 con los colores del tema.
+   SweetAlert2 carga su propio CSS despues del nuestro, por eso el selector
+   es mas largo: asi gana sin tener que usar !important */
+body .swal2-container .swal2-popup {
+    background: var(--modal);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+/* Titulo y mensaje de las alertas en el color de texto del tema */
+body .swal2-container .swal2-title,
+body .swal2-container .swal2-html-container {
+    color: var(--text);
+}
+
+/* =========================================================
+   SWITCH SOL / LUNA (se cambia por los botones Claro / Oscuro en el paso 2)
+   ========================================================= */
+
+/* El checkbox real se oculta; solo se ve el switch dibujado */
 .theme-switch-input {
     display: none;
 }
 
+/* Riel del switch: cielo azul de dia */
 .theme-switch-label {
     position: relative;
     display: inline-flex;
@@ -166,71 +399,74 @@ body:not([data-bs-theme="dark"]) .card.task-completed .card-title {
     width: 72px;
     height: 36px;
     padding: 4px;
-    border-radius: 50rem;
+    border-radius: 999px;
     cursor: pointer;
     background: linear-gradient(135deg, #6ab7ff, #bfe3ff);
-    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0, 0, 0.2);
-    transition: background 0.35s ease;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, .25), 0 4px 12px rgba(0, 0, 0, .2);
+    transition: background .35s ease;
     flex-shrink: 0;
 }
 
+/* Circulo que se desliza con el icono de sol o luna */
 .theme-switch-thumb {
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    background: #232736;
-    color: #ffd43b;
+    background: #2c3142;
+    color: #ffc107;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.9rem;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    font-size: .9rem;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .35);
     transform: translateX(0);
-    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.35s ease, color 0.35s ease;
+    transition: transform .35s cubic-bezier(.4, 0, .2, 1), background-color .35s ease, color .35s ease;
 }
 
+/* Modo oscuro activado: el riel se vuelve cielo de noche con estrellas */
 .theme-switch-input:checked + .theme-switch-label {
-    background: radial-gradient(circle at 25% 30%, rgba(255, 255, 255, 0.35) 1px, transparent 1.5px),
+    background: radial-gradient(circle at 25% 30%, rgba(255, 255, 255, .35) 1px, transparent 1.5px),
                 linear-gradient(135deg, #1b2440, #0d1221);
     background-size: 18px 18px, cover;
 }
 
+/* Modo oscuro activado: el circulo se mueve a la derecha */
 .theme-switch-input:checked + .theme-switch-label .theme-switch-thumb {
     transform: translateX(36px);
     background: #181c28;
     color: #f8f9fa;
 }
 
-.theme-switch-input:not(:checked) + .theme-switch-label .theme-switch-thumb {
-    background: #2c3142;
-    color: #ffc107;
-}
-
-/* Ajuste responsive en 768 px (tablet) para apilar columnas y evitar desbordes */
+/* =========================================================
+   RESPONSIVE: pantallas de tablet y celular (hasta 768 px)
+   (es para el layout actual; se rehace en el paso 7)
+   ========================================================= */
 @media (max-width: 768px) {
+    /* Las columnas de la pagina y las tarjetas ocupan todo el ancho */
     main > .row > [class*="col-"],
     #tasksContainer > [class*="col-"] {
-        flex: 0 0 100% !important;
-        max-width: 100% !important;
-        width: 100% !important;
+        flex: 0 0 100%;
+        max-width: 100%;
+        width: 100%;
     }
 
-    #taskForm button[type="submit"],
+    /* Boton AGREGAR TAREA a lo ancho en celular.
+       Aqui si va !important porque la clase w-50 de Bootstrap tambien lo usa */
     .btn-add-task {
         width: 100% !important;
         max-width: 280px;
-        white-space: nowrap !important;
-        word-break: keep-all !important;
-        overflow-wrap: normal !important;
+        white-space: nowrap;
         text-align: center;
     }
 
+    /* Las filas con varios elementos pueden bajar a otra linea si no caben */
     .card .d-flex,
     #todayTasksList li {
         flex-wrap: wrap;
         min-width: 0;
     }
 
+    /* Las etiquetas largas se parten en varias lineas en vez de salirse */
     .card .badge,
     #todayTasksList .badge {
         max-width: 100%;
@@ -238,6 +474,7 @@ body:not([data-bs-theme="dark"]) .card.task-completed .card-title {
         text-align: left;
     }
 
+    /* Titulos y descripciones largas se cortan para no romper la tarjeta */
     .card .card-title,
     .card .card-text,
     #todayTasksList .text-truncate {

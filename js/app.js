@@ -71,8 +71,6 @@ function showSwalAlert(title, text, icon = "warning") {
             title: title,
             text: text,
             confirmButtonText: "Entendido",
-            background: "#181c2e",
-            color: "#f8f9fa",
             confirmButtonColor: "#dc3545"
         });
     } else {
@@ -215,7 +213,7 @@ function renderTodayTasks() {
                     : task.dueDate;
 
             return `
-                <li class="d-flex justify-content-between align-items-center gap-2 py-2 border-bottom border-secondary border-opacity-25">
+                <li class="d-flex justify-content-between align-items-center gap-2 py-2 today-item">
                     <span class="text-truncate fw-semibold flex-grow-1" title="${task.name}">${task.name}</span>
                     <span class="text-nowrap text-muted small">
                         <i class="bi bi-clock text-warning"></i> ${shortDate}
@@ -261,17 +259,17 @@ function renderTaskChecklist(task) {
     checklistProgressBar.setAttribute("aria-valuenow", String(percent));
 
     if (total === 0) {
-        checklistItemsContainer.innerHTML = `<li class="list-group-item bg-transparent text-light small px-0">Sin elementos en el checklist todavia.</li>`;
+        checklistItemsContainer.innerHTML = `<li class="list-group-item text-muted small px-0">Sin elementos en el checklist todavia.</li>`;
         return;
     }
 
     checklistItemsContainer.innerHTML = checklist
         .map((item) => {
             const checkedAttr = item.completed ? "checked" : "";
-            const textClass = item.completed ? "text-decoration-line-through text-secondary" : "text-light";
+            const textClass = item.completed ? "text-decoration-line-through text-muted" : "";
 
             return `
-                <li class="list-group-item bg-transparent border-secondary d-flex justify-content-between align-items-center gap-2 px-0" data-checklist-id="${item.id}">
+                <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0" data-checklist-id="${item.id}">
                     <div class="form-check m-0 flex-grow-1">
                         <input class="form-check-input checklist-toggle" type="checkbox" id="chk-${item.id}" ${checkedAttr}>
                         <label class="form-check-label small ${textClass}" for="chk-${item.id}">
@@ -483,8 +481,6 @@ if (tasksContainer) {
                     showCancelButton: true,
                     confirmButtonText: "Si, eliminar",
                     cancelButtonText: "Cancelar",
-                    background: "#181c2e",
-                    color: "#f8f9fa",
                     confirmButtonColor: "#dc3545",
                     cancelButtonColor: "#495057"
                 });
@@ -631,14 +627,21 @@ if (checklistItemsContainer) {
     });
 }
 
-// Sincroniza el interruptor visual sol / luna con el atributo de tema y clase del body
+// Tema claro / oscuro: se aplica solo en <html data-bs-theme> y se recuerda en localStorage.
+// El script del <head> ya aplico el tema guardado antes de pintar (sin parpadeo).
+const THEME_STORAGE_KEY = "theme";
 const themeToggleSwitch = document.querySelector("#themeToggleSwitch");
 const themeSwitchIcon = document.querySelector("#themeSwitchIcon");
 const themeSwitchText = document.querySelector("#themeSwitchText");
 
 function applyThemeState(isDark) {
-    document.body.setAttribute("data-bs-theme", isDark ? "dark" : "light");
-    document.body.classList.toggle("light-mode", !isDark);
+    const theme = isDark ? "dark" : "light";
+    document.documentElement.setAttribute("data-bs-theme", theme);
+    try {
+        localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch (error) {
+        console.error("No se pudo guardar el tema:", error);
+    }
 
     if (themeSwitchIcon) {
         themeSwitchIcon.className = isDark ? "bi bi-moon-stars-fill" : "bi bi-sun-fill";
@@ -649,6 +652,8 @@ function applyThemeState(isDark) {
 }
 
 if (themeToggleSwitch) {
+    // El switch arranca con el tema que ya tiene <html>
+    themeToggleSwitch.checked = document.documentElement.getAttribute("data-bs-theme") !== "light";
     applyThemeState(themeToggleSwitch.checked);
     themeToggleSwitch.addEventListener("change", () => {
         applyThemeState(themeToggleSwitch.checked);

@@ -257,18 +257,18 @@ class TaskManager {
     const toggleTitle = isCompleted
       ? "Desmarcar y volver a pendiente"
       : "Marcar como completada";
-    const statusBadgeClass = isCompleted ? "bg-success text-white" : "bg-light text-dark";
+    const statusBadgeClass = isCompleted ? "badge-success-soft" : "badge-soft";
 
     const checklist = Array.isArray(task.checklist) ? task.checklist : [];
     const completedCount = checklist.filter((item) => item.completed).length;
     const showChecklistBadge = Boolean(task.hasChecklist) || checklist.length > 0;
     const checklistBadge = showChecklistBadge
-      ? `<span class="badge bg-light text-dark small ms-1"><i class="bi bi-check2-square"></i> ${completedCount}/${checklist.length}</span>`
+      ? `<span class="badge badge-soft small ms-1"><i class="bi bi-check2-square"></i> ${completedCount}/${checklist.length}</span>`
       : "";
 
     return `
       <div class="col-md-6">
-        <div class="card border-secondary p-3 position-relative${completedClass}" data-task-id="${task.id}">
+        <div class="card p-3 position-relative${completedClass}" data-task-id="${task.id}">
           <div class="position-absolute top-0 end-0 m-2 d-flex align-items-center gap-1">
             <button
               type="button"
@@ -294,11 +294,11 @@ class TaskManager {
           <p class="card-text fw-semibold text-muted small">${task.description}</p>
 
           <div class="mt-2 mb-2 pt-2 border-top border-light d-flex align-items-center justify-content-between gap-2">
-            <span class="badge bg-secondary text-dark small"><i class="bi bi-clock"></i> ${displayDate}</span>
+            <span class="badge badge-soft small"><i class="bi bi-clock"></i> ${displayDate}</span>
             <span class="badge ${statusBadgeClass} small fw-bold">${task.status}</span>
           </div>
 
-          <button type="button" class="btn btn-outline-light mx-auto btn-sm btn-detail-task">Detalles</button>
+          <button type="button" class="btn btn-ghost mx-auto btn-sm btn-detail-task">Detalles</button>
         </div>
       </div>
     `;
