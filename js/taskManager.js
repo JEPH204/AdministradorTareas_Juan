@@ -1,6 +1,11 @@
 // URL base de la API del backend (Spring Boot desplegado en Render)
 const API_URL = "https://backadministradortareas.onrender.com/api/tasks";
 
+// Etiquetas de categoria que puede tener una tarea (las define el front).
+// Si una tarea no trae etiqueta o trae una desconocida, se usa la por defecto.
+const TASK_TAGS = ["Estudio", "Trabajo", "Personal"];
+const DEFAULT_TASK_TAG = "Personal";
+
 class TaskManager {
   // Inicializa el arreglo de tareas y el registro de tareas con peticiones pendientes
   constructor() {
@@ -48,6 +53,7 @@ class TaskManager {
       endDate: endDate,
       dueDate: this.buildDueDateLabel(startDate, endDate),
       status: apiTask.status || "PORHACER",
+      tag: TASK_TAGS.includes(apiTask.tag) ? apiTask.tag : DEFAULT_TASK_TAG,
       hasChecklist:
         typeof apiTask.hasChecklist === "boolean" ? apiTask.hasChecklist : checklist.length > 0,
       checklist: checklist.map((item) => ({
@@ -66,6 +72,7 @@ class TaskManager {
       startDate: task.startDate,
       dueDate: task.endDate,
       status: task.status,
+      tag: task.tag,
       hasChecklist: Boolean(task.hasChecklist),
       checklist: (Array.isArray(task.checklist) ? task.checklist : []).map((item) => ({
         id: item.id,
@@ -138,9 +145,11 @@ class TaskManager {
     return `${startShort} - ${endShort}`;
   }
 
-  // Crea la tarea en el backend con POST y la agrega usando el id que devuelve el servidor
-  async addTask(name, description, startDate, endDate = "") {
+  // Crea la tarea en el backend con POST y la agrega usando el id que devuelve el servidor.
+  // La etiqueta es opcional: si no llega o no es valida se usa "Personal".
+  async addTask(name, description, startDate, endDate = "", tag = DEFAULT_TASK_TAG) {
     const effectiveEnd = endDate || startDate;
+    const safeTag = TASK_TAGS.includes(tag) ? tag : DEFAULT_TASK_TAG;
 
     const createdTask = await this.request(API_URL, {
       method: "POST",
@@ -150,6 +159,7 @@ class TaskManager {
         startDate: startDate,
         dueDate: effectiveEnd,
         status: "PORHACER",
+        tag: safeTag,
         hasChecklist: false,
         checklist: []
       }
@@ -243,76 +253,276 @@ class TaskManager {
     return true;
   }
 
-  // Genera el HTML de cada tarjeta de tarea
-  createTaskHtml(task, displayNumber = task.id) {
+  // =========================================================
+  // FECHAS Y FILTROS (funciones puras: solo calculan, no tocan el DOM)
+  // Todas las fechas van como texto "YYYY-MM-DD", asi se comparan
+  // directamente como texto ("2026-12-09" < "2026-12-12").
+  // =========================================================
+
+  // Convierte "YYYY-MM-DD" a un Date en hora local (sin problemas de zona horaria)
+  parseDate(dateStr) {
+    const [year, month, day] = dateStr.split("-").map(Number);
+    return new Date(year, month - 1, day);
+  }
+
+  // Convierte un Date a texto "YYYY-MM-DD"
+  toDateStr(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  // Suma (o resta, si es negativo) dias a una fecha "YYYY-MM-DD"
+  addDays(dateStr, days) {
+    const date = this.parseDate(dateStr);
+    date.setDate(date.getDate() + days);
+    return this.toDateStr(date);
+  }
+
+  // Devuelve el lunes y el domingo de la semana en la que cae la fecha
+  getWeekRange(dateStr) {
+    const date = this.parseDate(dateStr);
+    const daysSinceMonday = (date.getDay() + 6) % 7; // lunes = 0 ... domingo = 6
+    const start = this.addDays(dateStr, -daysSinceMonday);
+    return { start: start, end: this.addDays(start, 6) };
+  }
+
+  // Inicio y fin de una tarea (si no tiene fin, termina el mismo dia que empieza)
+  getTaskRange(task) {
+    const start = task.startDate || "";
+    const end = task.endDate || start;
+    return { start: start, end: end };
+  }
+
+  // Indica si la tarea esta completada
+  isCompleted(task) {
+    return task.status === "COMPLETADA";
+  }
+
+  // La tarea esta activa en un dia si ese dia cae entre su inicio y su fin
+  isActiveOn(task, dateStr) {
+    const range = this.getTaskRange(task);
+    return range.start <= dateStr && dateStr <= range.end;
+  }
+
+  // La tarea toca un rango de fechas si comparten al menos un dia
+  // (misma logica que usaba doDateRangesOverlap en app.js)
+  overlapsRange(task, startStr, endStr) {
+    const range = this.getTaskRange(task);
+    const effectiveEnd = endStr || startStr;
+    return range.start <= effectiveEnd && range.end >= startStr;
+  }
+
+  // Atrasada: sigue pendiente y su fecha final ya paso
+  isOverdue(task, todayStr) {
+    return task.status === "PORHACER" && this.getTaskRange(task).end < todayStr;
+  }
+
+  // Pendientes que entran en "Esta semana": las que tocan la semana y tambien
+  // las atrasadas de semanas anteriores, para que no se pierdan de vista
+  isPendingForWeek(task, todayStr, weekStart, weekEnd) {
+    if (this.isCompleted(task)) return false;
+    return this.overlapsRange(task, weekStart, weekEnd) || this.isOverdue(task, todayStr);
+  }
+
+  // Orden de las pendientes: primero las atrasadas, luego por fecha de inicio y luego por id
+  sortPending(tasks, todayStr) {
+    return [...tasks].sort((a, b) => {
+      const overdueA = this.isOverdue(a, todayStr) ? 0 : 1;
+      const overdueB = this.isOverdue(b, todayStr) ? 0 : 1;
+      if (overdueA !== overdueB) return overdueA - overdueB;
+      if (a.startDate !== b.startDate) return a.startDate < b.startDate ? -1 : 1;
+      return a.id - b.id;
+    });
+  }
+
+  // Orden de las completadas: las de fecha mas reciente primero
+  sortCompleted(tasks) {
+    return [...tasks].sort((a, b) => {
+      const endA = this.getTaskRange(a).end;
+      const endB = this.getTaskRange(b).end;
+      if (endA !== endB) return endA > endB ? -1 : 1;
+      return b.id - a.id;
+    });
+  }
+
+  // Conteos de la barra lateral: pendientes de hoy, pendientes de la semana,
+  // total de tareas y total de completadas
+  getCounts(todayStr, weekStart, weekEnd) {
+    let hoy = 0;
+    let semana = 0;
+    let completadas = 0;
+
+    for (const task of this.tasks) {
+      if (this.isCompleted(task)) {
+        completadas++;
+        continue;
+      }
+      if (this.isActiveOn(task, todayStr)) hoy++;
+      if (this.isPendingForWeek(task, todayStr, weekStart, weekEnd)) semana++;
+    }
+
+    return { hoy: hoy, semana: semana, todas: this.tasks.length, completadas: completadas };
+  }
+
+  // Progreso semanal: de las tareas que tocan la semana, cuantas estan completadas
+  getWeekProgress(weekStart, weekEnd) {
+    const weekTasks = this.tasks.filter((task) => this.overlapsRange(task, weekStart, weekEnd));
+    const done = weekTasks.filter((task) => this.isCompleted(task)).length;
+    return { done: done, total: weekTasks.length };
+  }
+
+  // Arma las columnas que se ven segun el filtro elegido.
+  // Cada columna: { key, title, dotVar, tasks, addDate, emptyText }
+  //  - dotVar: variable CSS del color del punto
+  //  - addDate: fecha que llenara "+ Anadir aqui" (null = la columna no tiene ese boton)
+  getColumns(view, todayStr, selectedDay = null) {
+    const tomorrowStr = this.addDays(todayStr, 1);
+    const week = this.getWeekRange(todayStr);
+    const pending = this.tasks.filter((task) => !this.isCompleted(task));
+    const completed = this.tasks.filter((task) => this.isCompleted(task));
+
+    // Ayudante para no repetir el armado de cada columna
+    const column = (key, title, dotVar, tasks, addDate, emptyText) => ({
+      key: key,
+      title: title,
+      dotVar: dotVar,
+      tasks: tasks,
+      addDate: addDate,
+      emptyText: emptyText
+    });
+
+    if (view === "hoy") {
+      return [
+        column("hoy-porhacer", "Por hacer", "--accent",
+          this.sortPending(pending.filter((task) => this.isActiveOn(task, todayStr)), todayStr),
+          todayStr, "Nada para hoy"),
+        column("hoy-completadas", "Completadas", "--success",
+          this.sortCompleted(completed.filter((task) => this.isActiveOn(task, todayStr))),
+          null, "Nada completado hoy")
+      ];
+    }
+
+    if (view === "todas") {
+      return [
+        column("todas-encurso", "En curso", "--accent",
+          this.sortPending(pending.filter((task) => task.startDate <= todayStr), todayStr),
+          todayStr, "Nada en curso"),
+        column("todas-proximas", "Próximas", "--week",
+          this.sortPending(pending.filter((task) => task.startDate > todayStr), todayStr),
+          tomorrowStr, "Nada próximo"),
+        column("todas-completadas", "Completadas", "--success",
+          this.sortCompleted(completed), null, "Aún no hay tareas completadas")
+      ];
+    }
+
+    if (view === "completadas") {
+      return [
+        column("completadas", "Completadas", "--success",
+          this.sortCompleted(completed), null, "Aún no hay tareas completadas")
+      ];
+    }
+
+    if (view === "dia" && selectedDay) {
+      // Si el dia elegido ya paso, "+ Anadir aqui" propone hoy (no se puede crear en el pasado)
+      const addDate = selectedDay >= todayStr ? selectedDay : todayStr;
+      return [
+        column("dia-porhacer", "Por hacer", "--accent",
+          this.sortPending(pending.filter((task) => this.isActiveOn(task, selectedDay)), todayStr),
+          addDate, "Nada pendiente este día"),
+        column("dia-completadas", "Completadas", "--success",
+          this.sortCompleted(completed.filter((task) => this.isActiveOn(task, selectedDay))),
+          null, "Nada completado este día")
+      ];
+    }
+
+    // Vista por defecto: "Esta semana"
+    const weekPending = pending.filter((task) =>
+      this.isPendingForWeek(task, todayStr, week.start, week.end)
+    );
+    return [
+      column("semana-hoy", "Hoy", "--accent",
+        this.sortPending(weekPending.filter((task) => this.isActiveOn(task, todayStr)), todayStr),
+        todayStr, "Nada para hoy"),
+      column("semana-resto", "Resto de la semana", "--week",
+        this.sortPending(weekPending.filter((task) => !this.isActiveOn(task, todayStr)), todayStr),
+        tomorrowStr, "Nada más esta semana"),
+      column("semana-completadas", "Completadas", "--success",
+        this.sortCompleted(completed.filter((task) => this.overlapsRange(task, week.start, week.end))),
+        null, "Nada completado esta semana")
+    ];
+  }
+
+  // =========================================================
+  // HTML DE LA TARJETA
+  // =========================================================
+
+  // Escapa el texto que escribe el usuario antes de meterlo en innerHTML,
+  // para que algo como "<b>hola</b>" se vea como texto y no se ejecute como HTML
+  escapeHtml(text) {
+    return String(text ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  // Genera el HTML de la tarjeta de una tarea (diseno nuevo).
+  // Los botones llevan data-action para que app.js sepa que hacer al hacer clic.
+  createTaskHtml(task, todayStr) {
+    const isCompleted = this.isCompleted(task);
+    const isOverdue = this.isOverdue(task, todayStr);
+    const tag = TASK_TAGS.includes(task.tag) ? task.tag : DEFAULT_TASK_TAG;
+    const checkLabel = isCompleted ? "Desmarcar y volver a pendiente" : "Marcar como completada";
+
+    // Fecha visible (por ahora la etiqueta "DD/MM - DD/MM"; en el paso 5 pasa a "Hoy", "Mañana", etc.)
     const displayDate =
       task.startDate && task.endDate
         ? this.buildDueDateLabel(task.startDate, task.endDate)
         : task.dueDate;
 
-    const isCompleted = task.status === "COMPLETADA";
-    const completedClass = isCompleted ? " task-completed" : "";
-    const toggleBtnClass = isCompleted ? "btn-outline-secondary" : "btn-outline-success";
-    const toggleIconClass = isCompleted ? "bi-clock-history" : "bi-check-lg";
-    const toggleTitle = isCompleted
-      ? "Desmarcar y volver a pendiente"
-      : "Marcar como completada";
-    const statusBadgeClass = isCompleted ? "badge-success-soft" : "badge-soft";
+    // Etiqueta ATRASADA solo si aplica
+    const overdueTag = isOverdue ? `<span class="tag tag-overdue">Atrasada</span>` : "";
 
+    // Descripcion solo si tiene texto
+    const description = task.description
+      ? `<p class="task-desc">${this.escapeHtml(task.description)}</p>`
+      : "";
+
+    // Barra del checklist solo si la tarea lo tiene activado
     const checklist = Array.isArray(task.checklist) ? task.checklist : [];
-    const completedCount = checklist.filter((item) => item.completed).length;
-    const showChecklistBadge = Boolean(task.hasChecklist) || checklist.length > 0;
-    const checklistBadge = showChecklistBadge
-      ? `<span class="badge badge-soft small ms-1"><i class="bi bi-check2-square"></i> ${completedCount}/${checklist.length}</span>`
+    const doneItems = checklist.filter((item) => item.completed).length;
+    const percent = checklist.length > 0 ? Math.round((doneItems / checklist.length) * 100) : 0;
+    const checklistHtml = task.hasChecklist
+      ? `
+        <div class="task-progress">
+          <div class="progress" role="progressbar" aria-label="Avance del checklist" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar" style="width: ${percent}%;"></div>
+          </div>
+          <span>${doneItems}/${checklist.length}</span>
+        </div>`
       : "";
 
     return `
-      <div class="col-md-6">
-        <div class="card p-3 position-relative${completedClass}" data-task-id="${task.id}">
-          <div class="position-absolute top-0 end-0 m-2 d-flex align-items-center gap-1">
-            <button
-              type="button"
-              class="btn btn-outline-danger btn-sm rounded-circle delete-button"
-              aria-label="Eliminar tarea"
-              title="Eliminar tarea"
-            >
-              <i class="bi bi-trash"></i>
-            </button>
-
-            <button
-              type="button"
-              class="btn ${toggleBtnClass} btn-sm btn-toggle-complete"
-              aria-label="Marcar o desmarcar tarea completada"
-              title="${toggleTitle}"
-            >
-              <i class="bi ${toggleIconClass}"></i>
-            </button>
-          </div>
-
-          <h6 class="text-muted fw-bold">Tarea ${displayNumber} ${checklistBadge}</h6>
-          <h5 class="card-title">${task.name}</h5>
-          <p class="card-text fw-semibold text-muted small">${task.description}</p>
-
-          <div class="mt-2 mb-2 pt-2 border-top border-light d-flex align-items-center justify-content-between gap-2">
-            <span class="badge badge-soft small"><i class="bi bi-clock"></i> ${displayDate}</span>
-            <span class="badge ${statusBadgeClass} small fw-bold">${task.status}</span>
-          </div>
-
-          <button type="button" class="btn btn-ghost mx-auto btn-sm btn-detail-task">Detalles</button>
+      <article class="task-card${isCompleted ? " is-completed" : ""}" data-task-id="${task.id}">
+        <div class="task-card-top">
+          <span class="tag tag-${tag.toLowerCase()}">${tag}</span>
+          ${overdueTag}
+          <button type="button" class="task-check" data-action="toggle" aria-label="${checkLabel}" title="${checkLabel}">
+            <i class="bi bi-check-lg"></i>
+          </button>
         </div>
-      </div>
+        <button type="button" class="task-title" data-action="open">${this.escapeHtml(task.name)}</button>
+        ${description}
+        ${checklistHtml}
+        <div class="task-footer">
+          <span><i class="bi bi-calendar3 me-1"></i> ${displayDate}</span>
+          <button type="button" class="task-details" data-action="open">Detalles &rarr;</button>
+        </div>
+      </article>
     `;
-  }
-
-  // Pinta todas las tareas dentro de #tasksContainer
-  render() {
-    const tasksContainer = document.querySelector("#tasksContainer");
-    if (!tasksContainer) return;
-
-    const tasksHtmlList = this.tasks.map((task, index) =>
-      this.createTaskHtml(task, index + 1)
-    );
-    tasksContainer.innerHTML = tasksHtmlList.join("");
   }
 
   // Carga las tareas desde el backend (GET), las convierte al formato del front
