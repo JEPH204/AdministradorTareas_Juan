@@ -52,55 +52,20 @@
                     </button>
                 </nav>
 
-                <!-- Mini calendario: mes con flechas y un boton por dia (maqueta fija; se vuelve funcional en el paso 4) -->
-                <section class="mini-cal" aria-label="Calendario">
+                <!-- Mini calendario: el JS (renderCalendar) dibuja los dias del mes con sus puntos.
+                     Las flechas cambian de mes y al pulsar un dia se ven sus tareas -->
+                <section class="mini-cal" id="miniCal" aria-label="Calendario">
                     <div class="mini-cal-head">
-                        <button type="button" class="mini-cal-nav" aria-label="Mes anterior"><i class="bi bi-chevron-left"></i></button>
-                        <span class="mini-cal-month" id="calendarMonthLabel">Diciembre 2026</span>
-                        <button type="button" class="mini-cal-nav" aria-label="Mes siguiente"><i class="bi bi-chevron-right"></i></button>
+                        <button type="button" class="mini-cal-nav" data-action="cal-prev" aria-label="Mes anterior"><i class="bi bi-chevron-left"></i></button>
+                        <span class="mini-cal-month" id="calendarMonthLabel" aria-live="polite"></span>
+                        <button type="button" class="mini-cal-nav" data-action="cal-next" aria-label="Mes siguiente"><i class="bi bi-chevron-right"></i></button>
                     </div>
                     <!-- Nombres de los dias, de lunes a domingo -->
                     <div class="mini-cal-grid mini-cal-weekdays" aria-hidden="true">
                         <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
                     </div>
-                    <!-- Dias del mes: el punto debajo del numero indica si ese dia hay tareas -->
-                    <div class="mini-cal-grid" id="calendarGrid">
-                            <button type="button" class="cal-day is-other-month" data-action="pick-day" data-date="2026-11-30" aria-label="30 de noviembre, sin tareas"><span>30</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-01" aria-label="1 de diciembre, sin tareas"><span>1</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-02" aria-label="2 de diciembre, sin tareas"><span>2</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-03" aria-label="3 de diciembre, sin tareas"><span>3</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-04" aria-label="4 de diciembre, sin tareas"><span>4</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-05" aria-label="5 de diciembre, sin tareas"><span>5</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-06" aria-label="6 de diciembre, sin tareas"><span>6</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day in-range" data-action="pick-day" data-date="2026-12-07" aria-label="7 de diciembre, 1 tarea"><span>7</span><span class="cal-dot is-done"></span></button>
-                            <button type="button" class="cal-day in-range" data-action="pick-day" data-date="2026-12-08" aria-label="8 de diciembre, sin tareas"><span>8</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day in-range" data-action="pick-day" data-date="2026-12-09" aria-label="9 de diciembre, 1 tarea"><span>9</span><span class="cal-dot"></span></button>
-                            <button type="button" class="cal-day in-range" data-action="pick-day" data-date="2026-12-10" aria-label="10 de diciembre, sin tareas"><span>10</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day in-range" data-action="pick-day" data-date="2026-12-11" aria-label="11 de diciembre, sin tareas"><span>11</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day in-range is-today" data-action="pick-day" data-date="2026-12-12" aria-label="12 de diciembre, 2 tareas"><span>12</span><span class="cal-dot"></span></button>
-                            <button type="button" class="cal-day in-range" data-action="pick-day" data-date="2026-12-13" aria-label="13 de diciembre, 1 tarea"><span>13</span><span class="cal-dot"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-14" aria-label="14 de diciembre, sin tareas"><span>14</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-15" aria-label="15 de diciembre, sin tareas"><span>15</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-16" aria-label="16 de diciembre, 2 tareas"><span>16</span><span class="cal-dot"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-17" aria-label="17 de diciembre, sin tareas"><span>17</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-18" aria-label="18 de diciembre, sin tareas"><span>18</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-19" aria-label="19 de diciembre, sin tareas"><span>19</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-20" aria-label="20 de diciembre, 1 tarea"><span>20</span><span class="cal-dot"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-21" aria-label="21 de diciembre, sin tareas"><span>21</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-22" aria-label="22 de diciembre, sin tareas"><span>22</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-23" aria-label="23 de diciembre, sin tareas"><span>23</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-24" aria-label="24 de diciembre, sin tareas"><span>24</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-25" aria-label="25 de diciembre, sin tareas"><span>25</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-26" aria-label="26 de diciembre, sin tareas"><span>26</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-27" aria-label="27 de diciembre, sin tareas"><span>27</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-28" aria-label="28 de diciembre, sin tareas"><span>28</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-29" aria-label="29 de diciembre, sin tareas"><span>29</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-30" aria-label="30 de diciembre, sin tareas"><span>30</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day" data-action="pick-day" data-date="2026-12-31" aria-label="31 de diciembre, sin tareas"><span>31</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day is-other-month" data-action="pick-day" data-date="2027-01-01" aria-label="1 de enero, sin tareas"><span>1</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day is-other-month" data-action="pick-day" data-date="2027-01-02" aria-label="2 de enero, sin tareas"><span>2</span><span class="cal-dot is-empty"></span></button>
-                            <button type="button" class="cal-day is-other-month" data-action="pick-day" data-date="2027-01-03" aria-label="3 de enero, sin tareas"><span>3</span><span class="cal-dot is-empty"></span></button>
-                    </div>
+                    <!-- Dias del mes (6 semanas): el punto debajo del numero indica si ese dia hay tareas -->
+                    <div class="mini-cal-grid" id="calendarGrid"></div>
                 </section>
 
                 <!-- Progreso semanal: cuantas tareas de la semana ya se completaron (lo actualiza renderSidebar) -->

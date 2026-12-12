@@ -373,6 +373,42 @@ class TaskManager {
     return { done: done, total: weekTasks.length };
   }
 
+  // =========================================================
+  // CALENDARIO (funciones puras para el mini calendario)
+  // =========================================================
+
+  // Cuenta cuantas tareas pendientes y completadas estan activas en un dia
+  // (sirve para el punto de cada dia y para el aria-label)
+  getDayTaskCounts(dateStr) {
+    let pending = 0;
+    let completed = 0;
+    for (const task of this.tasks) {
+      if (!this.isActiveOn(task, dateStr)) continue;
+      if (this.isCompleted(task)) completed++;
+      else pending++;
+    }
+    return { pending: pending, completed: completed };
+  }
+
+  // Fechas que dibuja el calendario para un mes "YYYY-MM".
+  // Siempre son 6 semanas (42 dias) empezando en lunes, asi el calendario
+  // mide lo mismo en todos los meses y la barra lateral no salta
+  getMonthGridDates(monthStr) {
+    const gridStart = this.getWeekRange(`${monthStr}-01`).start;
+    const dates = [];
+    for (let i = 0; i < 42; i++) {
+      dates.push(this.addDays(gridStart, i));
+    }
+    return dates;
+  }
+
+  // Mueve un mes "YYYY-MM" hacia adelante (+1) o hacia atras (-1);
+  // Date se encarga del cambio de anio (diciembre + 1 = enero del siguiente)
+  shiftMonth(monthStr, delta) {
+    const [year, month] = monthStr.split("-").map(Number);
+    return this.toDateStr(new Date(year, month - 1 + delta, 1)).slice(0, 7);
+  }
+
   // Arma las columnas que se ven segun el filtro elegido.
   // Cada columna: { key, title, dotVar, tasks, addDate, emptyText }
   //  - dotVar: variable CSS del color del punto

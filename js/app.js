@@ -15,6 +15,11 @@ const filterLabel = document.querySelector("#filterLabel");
 const mainTitle = document.querySelector("#mainTitle");
 const headerChips = document.querySelector("#headerChips");
 
+// Referencias del mini calendario: la seccion completa, el nombre del mes y la cuadricula de dias
+const miniCal = document.querySelector("#miniCal");
+const calendarMonthLabel = document.querySelector("#calendarMonthLabel");
+const calendarGrid = document.querySelector("#calendarGrid");
+
 const newTaskNameInput = document.querySelector("#newTaskNameInput");
 const newTaskDescriptionInput = document.querySelector("#newTaskDescriptionInput");
 const newTaskStartDateInput = document.querySelector("#newTaskStartDateInput");
@@ -306,6 +311,57 @@ function renderHeader(columns, todayStr, week) {
     headerChips.innerHTML = chips.join("");
 }
 
+// Dice si un dia del calendario va sombreado segun el filtro activo:
+// "Esta semana" sombrea la semana, "Hoy" solo el dia de hoy y los demas filtros nada
+function isDayInFilterRange(dateStr, todayStr, week) {
+    if (uiState.view === "semana") return week.start <= dateStr && dateStr <= week.end;
+    if (uiState.view === "hoy") return dateStr === todayStr;
+    return false;
+}
+
+// Pinta el mini calendario del mes guardado en uiState.calendarMonth.
+// Cada dia lleva un punto: color principal si tiene pendientes, apagado si
+// solo tiene completadas e invisible si esta libre
+function renderCalendar(todayStr, week) {
+    if (!calendarGrid) return;
+
+    // Nombre del mes con la primera letra en mayuscula: "Diciembre 2026"
+    const [year, month] = uiState.calendarMonth.split("-").map(Number);
+    const monthName = MONTH_NAMES[month - 1];
+    if (calendarMonthLabel) {
+        calendarMonthLabel.textContent = `${monthName.charAt(0).toUpperCase()}${monthName.slice(1)} ${year}`;
+    }
+
+    calendarGrid.innerHTML = taskManager
+        .getMonthGridDates(uiState.calendarMonth)
+        .map((dateStr) => {
+            const date = taskManager.parseDate(dateStr);
+            const counts = taskManager.getDayTaskCounts(dateStr);
+            const total = counts.pending + counts.completed;
+            const isSelected = uiState.view === "dia" && uiState.selectedDay === dateStr;
+
+            // Clases del boton segun lo que representa ese dia
+            const classes = ["cal-day"];
+            if (!dateStr.startsWith(uiState.calendarMonth)) classes.push("is-other-month");
+            if (isDayInFilterRange(dateStr, todayStr, week)) classes.push("in-range");
+            if (dateStr === todayStr) classes.push("is-today");
+            if (isSelected) classes.push("is-selected");
+
+            // Clase del punto: pendientes, solo completadas o libre
+            let dotClass = "cal-dot is-empty";
+            if (counts.pending > 0) dotClass = "cal-dot";
+            else if (counts.completed > 0) dotClass = "cal-dot is-done";
+
+            // Texto para lectores de pantalla: "12 de diciembre, 2 tareas"
+            const taskText = total === 0 ? "sin tareas" : plural(total, "tarea", "tareas");
+            const label = `${date.getDate()} de ${MONTH_NAMES[date.getMonth()]}, ${taskText}`;
+            const todayAttr = dateStr === todayStr ? ' aria-current="date"' : "";
+
+            return `<button type="button" class="${classes.join(" ")}" data-action="pick-day" data-date="${dateStr}" aria-label="${label}" aria-pressed="${isSelected}"${todayAttr}><span>${date.getDate()}</span><span class="${dotClass}"></span></button>`;
+        })
+        .join("");
+}
+
 // Pinta las columnas del tablero con sus tarjetas
 function renderBoard(columns, todayStr) {
     if (!board) return;
@@ -348,6 +404,7 @@ function renderApp() {
     const columns = taskManager.getColumns(uiState.view, todayStr, uiState.selectedDay);
 
     renderSidebar(todayStr, week);
+    renderCalendar(todayStr, week);
     renderHeader(columns, todayStr, week);
     renderBoard(columns, todayStr);
 }
@@ -635,6 +692,15 @@ if (board) {
     });
 }
 
+// En celular/tablet cierra el panel lateral para que se vea el resultado
+// (en escritorio no hace nada porque ahi el panel siempre esta visible)
+function closeSidebarIfOpen() {
+    if (sidebarEl && typeof bootstrap !== "undefined") {
+        const offcanvas = bootstrap.Offcanvas.getInstance(sidebarEl);
+        if (offcanvas) offcanvas.hide();
+    }
+}
+
 // Filtros de la barra lateral: al pulsar uno se cambia la vista y se vuelve al mes actual
 if (filterList) {
     filterList.addEventListener("click", (event) => {
@@ -645,11 +711,33 @@ if (filterList) {
         uiState.selectedDay = null;
         uiState.calendarMonth = getTodayDateStr().slice(0, 7);
         renderApp();
+        closeSidebarIfOpen();
+    });
+}
 
-        // En celular/tablet se cierra el panel lateral para ver el resultado
-        if (sidebarEl && typeof bootstrap !== "undefined") {
-            const offcanvas = bootstrap.Offcanvas.getInstance(sidebarEl);
-            if (offcanvas) offcanvas.hide();
+// Mini calendario: un solo listener para las flechas y los dias
+//  - cal-prev / cal-next: cambian el mes que se ve (no cambian el filtro)
+//  - pick-day: muestra las tareas de ese dia en el tablero
+if (miniCal) {
+    miniCal.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-action]");
+        if (!button || !miniCal.contains(button)) return;
+        const action = button.dataset.action;
+
+        if (action === "cal-prev" || action === "cal-next") {
+            uiState.calendarMonth = taskManager.shiftMonth(uiState.calendarMonth, action === "cal-next" ? 1 : -1);
+            renderApp();
+            return;
+        }
+
+        if (action === "pick-day") {
+            const dateStr = button.dataset.date;
+            uiState.view = "dia";
+            uiState.selectedDay = dateStr;
+            // Si el dia es del mes anterior o siguiente, el calendario salta a ese mes
+            uiState.calendarMonth = dateStr.slice(0, 7);
+            renderApp();
+            closeSidebarIfOpen();
         }
     });
 }

@@ -519,6 +519,16 @@ body .swal2-container .swal2-html-container {
     color: var(--on-accent);
 }
 
+/* Si hoy es el dia elegido, el borde cambia de color para no perderse sobre el relleno */
+.cal-day.is-today.is-selected {
+    box-shadow: inset 0 0 0 1.5px var(--on-accent);
+}
+
+/* Al pasar el mouse por el dia elegido se mantiene su color */
+.cal-day.is-selected:hover {
+    background-color: var(--accent);
+}
+
 /* Punto de 4 px: hay tareas pendientes ese dia */
 .cal-dot {
     width: 4px;
