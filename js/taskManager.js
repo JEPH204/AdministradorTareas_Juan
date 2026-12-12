@@ -6,6 +6,10 @@ const API_URL = "https://backadministradortareas.onrender.com/api/tasks";
 const TASK_TAGS = ["Estudio", "Trabajo", "Personal"];
 const DEFAULT_TASK_TAG = "Personal";
 
+// Nombres cortos para mostrar las fechas legibles en las tarjetas ("Mie 9 dic")
+const SHORT_DAY_NAMES = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+const SHORT_MONTH_NAMES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
 class TaskManager {
   // Inicializa el arreglo de tareas y el registro de tareas con peticiones pendientes
   constructor() {
@@ -505,22 +509,71 @@ class TaskManager {
       .replace(/'/g, "&#39;");
   }
 
-  // Genera el HTML de la tarjeta de una tarea (diseno nuevo).
-  // Los botones llevan data-action para que app.js sepa que hacer al hacer clic.
-  createTaskHtml(task, todayStr) {
+  // Fecha corta de un solo dia: "Hoy", "Manana" o "Mie 9 dic".
+  // Si la fecha es de otro anio se le agrega el anio al final ("Lun 4 ene 2027")
+  formatFriendlyDay(dateStr, todayStr) {
+    if (!dateStr) return "";
+    if (dateStr === todayStr) return "Hoy";
+    if (dateStr === this.addDays(todayStr, 1)) return "Mañana";
+
+    const date = this.parseDate(dateStr);
+    const yearSuffix = dateStr.slice(0, 4) !== todayStr.slice(0, 4) ? ` ${date.getFullYear()}` : "";
+    return `${SHORT_DAY_NAMES[date.getDay()]} ${date.getDate()} ${SHORT_MONTH_NAMES[date.getMonth()]}${yearSuffix}`;
+  }
+
+  // Fecha legible de la tarea para la tarjeta y la lista:
+  //  - un solo dia: "Hoy", "Manana" o "Mie 9 dic"
+  //  - rango en el mismo mes: "10 – 16 dic"
+  //  - rango entre meses: "28 dic – 3 ene"
+  //  - si no es del anio actual se agrega el anio
+  formatTaskDate(task, todayStr) {
+    const range = this.getTaskRange(task);
+    if (!range.start) return task.dueDate || "";
+    if (range.start === range.end) return this.formatFriendlyDay(range.start, todayStr);
+
+    const start = this.parseDate(range.start);
+    const end = this.parseDate(range.end);
+    const startMonth = SHORT_MONTH_NAMES[start.getMonth()];
+    const endMonth = SHORT_MONTH_NAMES[end.getMonth()];
+    const currentYear = Number(todayStr.slice(0, 4));
+
+    // El rango cruza de un anio a otro: se muestran los dos anios
+    if (start.getFullYear() !== end.getFullYear()) {
+      return `${start.getDate()} ${startMonth} ${start.getFullYear()} – ${end.getDate()} ${endMonth} ${end.getFullYear()}`;
+    }
+
+    const yearSuffix = end.getFullYear() !== currentYear ? ` ${end.getFullYear()}` : "";
+    if (start.getMonth() === end.getMonth()) {
+      return `${start.getDate()} – ${end.getDate()} ${endMonth}${yearSuffix}`;
+    }
+    return `${start.getDate()} ${startMonth} – ${end.getDate()} ${endMonth}${yearSuffix}`;
+  }
+
+  // Datos que comparten la tarjeta (Tablero) y la fila (Lista), para no calcularlos dos veces
+  getTaskViewData(task, todayStr) {
     const isCompleted = this.isCompleted(task);
     const isOverdue = this.isOverdue(task, todayStr);
-    const tag = TASK_TAGS.includes(task.tag) ? task.tag : DEFAULT_TASK_TAG;
-    const checkLabel = isCompleted ? "Desmarcar y volver a pendiente" : "Marcar como completada";
+    const checklist = Array.isArray(task.checklist) ? task.checklist : [];
+    const doneItems = checklist.filter((item) => item.completed).length;
 
-    // Fecha visible (por ahora la etiqueta "DD/MM - DD/MM"; en el paso 5 pasa a "Hoy", "Mañana", etc.)
-    const displayDate =
-      task.startDate && task.endDate
-        ? this.buildDueDateLabel(task.startDate, task.endDate)
-        : task.dueDate;
+    return {
+      isCompleted: isCompleted,
+      isOverdue: isOverdue,
+      tag: TASK_TAGS.includes(task.tag) ? task.tag : DEFAULT_TASK_TAG,
+      checkLabel: isCompleted ? "Desmarcar y volver a pendiente" : "Marcar como completada",
+      dateText: this.formatTaskDate(task, todayStr),
+      // Etiqueta ATRASADA solo si aplica
+      overdueTag: isOverdue ? `<span class="tag tag-overdue">Atrasada</span>` : "",
+      doneItems: doneItems,
+      totalItems: checklist.length,
+      percent: checklist.length > 0 ? Math.round((doneItems / checklist.length) * 100) : 0
+    };
+  }
 
-    // Etiqueta ATRASADA solo si aplica
-    const overdueTag = isOverdue ? `<span class="tag tag-overdue">Atrasada</span>` : "";
+  // Genera el HTML de la tarjeta de una tarea (vista Tablero).
+  // Los botones llevan data-action para que app.js sepa que hacer al hacer clic.
+  createTaskHtml(task, todayStr) {
+    const data = this.getTaskViewData(task, todayStr);
 
     // Descripcion solo si tiene texto
     const description = task.description
@@ -528,25 +581,22 @@ class TaskManager {
       : "";
 
     // Barra del checklist solo si la tarea lo tiene activado
-    const checklist = Array.isArray(task.checklist) ? task.checklist : [];
-    const doneItems = checklist.filter((item) => item.completed).length;
-    const percent = checklist.length > 0 ? Math.round((doneItems / checklist.length) * 100) : 0;
     const checklistHtml = task.hasChecklist
       ? `
         <div class="task-progress">
-          <div class="progress" role="progressbar" aria-label="Avance del checklist" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100">
-            <div class="progress-bar" style="width: ${percent}%;"></div>
+          <div class="progress" role="progressbar" aria-label="Avance del checklist" aria-valuenow="${data.percent}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar" style="width: ${data.percent}%;"></div>
           </div>
-          <span>${doneItems}/${checklist.length}</span>
+          <span>${data.doneItems}/${data.totalItems}</span>
         </div>`
       : "";
 
     return `
-      <article class="task-card${isCompleted ? " is-completed" : ""}" data-task-id="${task.id}">
+      <article class="task-card${data.isCompleted ? " is-completed" : ""}" data-task-id="${task.id}">
         <div class="task-card-top">
-          <span class="tag tag-${tag.toLowerCase()}">${tag}</span>
-          ${overdueTag}
-          <button type="button" class="task-check" data-action="toggle" aria-label="${checkLabel}" title="${checkLabel}">
+          <span class="tag tag-${data.tag.toLowerCase()}">${data.tag}</span>
+          ${data.overdueTag}
+          <button type="button" class="task-check" data-action="toggle" aria-label="${data.checkLabel}" title="${data.checkLabel}">
             <i class="bi bi-check-lg"></i>
           </button>
         </div>
@@ -554,9 +604,39 @@ class TaskManager {
         ${description}
         ${checklistHtml}
         <div class="task-footer">
-          <span><i class="bi bi-calendar3 me-1"></i> ${displayDate}</span>
+          <span class="task-date${data.isOverdue ? " is-overdue" : ""}"><i class="bi bi-calendar3 me-1"></i> ${data.dateText}</span>
           <button type="button" class="task-details" data-action="open">Detalles &rarr;</button>
         </div>
+      </article>
+    `;
+  }
+
+  // Genera el HTML de una fila compacta de 52 px (vista Lista):
+  // circulo de completar, titulo, etiquetas, checklist, fecha y flecha para abrir el detalle
+  createTaskRowHtml(task, todayStr) {
+    const data = this.getTaskViewData(task, todayStr);
+    const safeName = this.escapeHtml(task.name);
+
+    // En la lista el checklist se resume como "2/5" con un icono
+    const checklistHtml = task.hasChecklist
+      ? `<span class="task-row-checklist" title="Checklist"><i class="bi bi-list-check"></i> ${data.doneItems}/${data.totalItems}</span>`
+      : "";
+
+    return `
+      <article class="task-row${data.isCompleted ? " is-completed" : ""}" data-task-id="${task.id}">
+        <button type="button" class="task-check" data-action="toggle" aria-label="${data.checkLabel}" title="${data.checkLabel}">
+          <i class="bi bi-check-lg"></i>
+        </button>
+        <button type="button" class="task-title" data-action="open">${safeName}</button>
+        <div class="task-row-meta">
+          <span class="tag tag-${data.tag.toLowerCase()}">${data.tag}</span>
+          ${data.overdueTag}
+          ${checklistHtml}
+          <span class="task-date${data.isOverdue ? " is-overdue" : ""}"><i class="bi bi-calendar3 me-1"></i>${data.dateText}</span>
+        </div>
+        <button type="button" class="task-row-open" data-action="open" aria-label="Ver detalles de ${safeName}">
+          <i class="bi bi-chevron-right"></i>
+        </button>
       </article>
     `;
   }

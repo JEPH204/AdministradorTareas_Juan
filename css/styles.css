@@ -920,8 +920,9 @@ body .swal2-container .swal2-html-container {
     border-color: var(--success);
 }
 
-/* Completada: circulo verde relleno con el check visible */
-.task-card.is-completed .task-check {
+/* Completada: circulo verde relleno con el check visible (tarjeta y fila) */
+.task-card.is-completed .task-check,
+.task-row.is-completed .task-check {
     background-color: var(--success);
     border-color: var(--success);
     color: #fff;
@@ -940,8 +941,9 @@ body .swal2-container .swal2-html-container {
     overflow-wrap: anywhere;
 }
 
-/* Titulo tachado cuando la tarea esta completada */
-.task-card.is-completed .task-title {
+/* Titulo tachado cuando la tarea esta completada (tarjeta y fila) */
+.task-card.is-completed .task-title,
+.task-row.is-completed .task-title {
     text-decoration: line-through;
 }
 
@@ -988,7 +990,103 @@ body .swal2-container .swal2-html-container {
     font-weight: 600;
 }
 
+/* Fecha de la tarea en rojo cuando esta atrasada */
+.task-date.is-overdue {
+    color: var(--danger);
+    font-weight: 600;
+}
+
+/* =========================================================
+   VISTA LISTA (filas compactas de 52 px)
+   ========================================================= */
+
+/* En Lista las columnas van una debajo de otra, a todo el ancho */
+.board.is-list {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+/* Filas mas juntas que las tarjetas */
+.board.is-list .column-body {
+    gap: 6px;
+}
+
+/* "+ Anadir aqui" alineado a la izquierda y sin ocupar todo el ancho */
+.board.is-list .add-here {
+    align-self: flex-start;
+    padding: 8px 16px;
+}
+
+/* Fila: circulo, titulo, datos y flecha en una sola linea */
+.task-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 8px 12px;
+    background-color: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    transition: background-color .2s ease;
+}
+
+.task-row:hover {
+    background-color: var(--soft);
+}
+
+/* Fila completada un poco transparente, igual que la tarjeta */
+.task-row.is-completed {
+    opacity: .75;
+}
+
+/* En la fila el circulo va a la izquierda (en la tarjeta va a la derecha) */
+.task-row .task-check {
+    margin-left: 0;
+}
+
+/* Titulo en una sola linea: si no cabe se corta con "..." */
+.task-row .task-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    overflow-wrap: normal;
+}
+
+/* Etiquetas, checklist y fecha juntos a la derecha del titulo */
+.task-row-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+/* Flecha redonda para abrir el detalle */
+.task-row-open {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.task-row-open:hover {
+    background-color: var(--soft);
+    color: var(--text);
+}
+
 /* Contorno visible al navegar con teclado en los botones que parecen texto */
+.task-row-open:focus-visible,
 .task-title:focus-visible,
 .task-details:focus-visible,
 .cal-day:focus-visible,
@@ -1009,5 +1107,14 @@ body .swal2-container .swal2-html-container {
     /* Por ahora las columnas del tablero se apilan */
     .board {
         grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 575.98px) {
+    /* En celular la fila de la lista solo deja la fecha (y "Atrasada" si aplica)
+       para que el titulo tenga espacio; la categoria y el checklist se ven en el detalle */
+    .task-row-meta .tag:not(.tag-overdue),
+    .task-row-checklist {
+        display: none;
     }
 }

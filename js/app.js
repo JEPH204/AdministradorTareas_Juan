@@ -362,18 +362,26 @@ function renderCalendar(todayStr, week) {
         .join("");
 }
 
-// Pinta las columnas del tablero con sus tarjetas
+// Pinta las columnas con sus tareas.
+// En "Tablero" cada tarea es una tarjeta y las columnas van lado a lado;
+// en "Lista" cada tarea es una fila de 52 px y las columnas van una debajo de otra
 function renderBoard(columns, todayStr) {
     if (!board) return;
+    const isList = uiState.layout === "lista";
 
-    // El CSS usa --columns para saber cuantas columnas dibujar
+    // El CSS usa --columns para saber cuantas columnas dibujar (solo en Tablero)
     board.style.setProperty("--columns", String(columns.length));
-    board.classList.toggle("is-single", columns.length === 1);
+    board.classList.toggle("is-list", isList);
+    board.classList.toggle("is-single", !isList && columns.length === 1);
 
     board.innerHTML = columns
         .map((column) => {
             const cardsHtml = column.tasks.length > 0
-                ? column.tasks.map((task) => taskManager.createTaskHtml(task, todayStr)).join("")
+                ? column.tasks
+                    .map((task) => isList
+                        ? taskManager.createTaskRowHtml(task, todayStr)
+                        : taskManager.createTaskHtml(task, todayStr))
+                    .join("")
                 : `<p class="column-empty">${column.emptyText}</p>`;
 
             // "+ Añadir aquí" solo en las columnas que tienen fecha para proponer
@@ -406,7 +414,52 @@ function renderApp() {
     renderSidebar(todayStr, week);
     renderCalendar(todayStr, week);
     renderHeader(columns, todayStr, week);
+    renderLayoutToggle();
     renderBoard(columns, todayStr);
+}
+
+// Botones Tablero | Lista del encabezado
+const layoutButtons = document.querySelectorAll("[data-layout]");
+
+// Marca como activo el boton del modo de vista que se esta usando
+function renderLayoutToggle() {
+    layoutButtons.forEach((button) => {
+        const isActive = button.dataset.layout === uiState.layout;
+        button.classList.toggle("is-active", isActive);
+        button.setAttribute("aria-pressed", String(isActive));
+    });
+}
+
+// Al pulsar Tablero o Lista se cambia el modo, se guarda en localStorage
+// (para que al recargar la pagina se mantenga) y se vuelve a pintar
+layoutButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+        const layout = button.dataset.layout === "lista" ? "lista" : "tablero";
+        if (layout === uiState.layout) return;
+
+        uiState.layout = layout;
+        try {
+            localStorage.setItem(LAYOUT_STORAGE_KEY, layout);
+        } catch (error) {
+            console.error("No se pudo guardar el modo de vista:", error);
+        }
+        renderApp();
+    });
+});
+
+// Aviso pequeno en la esquina inferior derecha que se cierra solo a los 2.5 s
+// (se usa al completar o reabrir una tarea)
+function showToast(title, icon = "success") {
+    if (typeof Swal === "undefined") return;
+    Swal.fire({
+        toast: true,
+        position: "bottom-end",
+        icon: icon,
+        title: title,
+        showConfirmButton: false,
+        timer: 2500,
+        timerProgressBar: true
+    });
 }
 
 // Muestra u oculta el bloque del checklist segun si la tarea lo tiene activado
@@ -681,13 +734,24 @@ if (board) {
         }
 
         if (action === "toggle") {
+            let changed = false;
             try {
-                await taskManager.toggleTaskStatus(taskId);
+                changed = await taskManager.toggleTaskStatus(taskId);
             } catch (error) {
                 showServerError(error);
             }
             // Al volver a pintar, la tarjeta se mueve sola a su nueva columna
             refreshTaskViews(taskId);
+
+            // El aviso solo sale si el servidor guardo el cambio
+            if (changed) {
+                const task = taskManager.getTaskById(taskId);
+                if (task && taskManager.isCompleted(task)) {
+                    showToast("Tarea completada", "success");
+                } else {
+                    showToast("Tarea reabierta", "info");
+                }
+            }
         }
     });
 }
