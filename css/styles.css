@@ -293,6 +293,100 @@ body {
     box-shadow: var(--shadow);
 }
 
+/* Esquinas de 20 px en los dos modales (Nueva tarea y Detalle) */
+.modal {
+    --bs-modal-border-radius: 20px;
+    --bs-modal-inner-border-radius: 19px;
+}
+
+/* Etiqueta pequena encima de cada campo ("TITULO", "DESDE", "CATEGORIA"...) */
+.field-label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+/* Las legend de los fieldset no ocupan todo el ancho ni usan letra grande */
+legend.field-label {
+    float: none;
+    width: auto;
+    padding: 0;
+}
+
+/* Grupo de pildoras para elegir la categoria */
+.tag-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* Cada pildora usa los colores de su etiqueta; sin elegir se ve mas apagada */
+.tag-option {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    opacity: .55;
+    transition: opacity .15s ease, border-color .15s ease;
+}
+
+.tag-option:hover {
+    opacity: .85;
+}
+
+/* Pildora elegida: color completo y borde del mismo color del texto */
+.btn-check:checked + .tag-option {
+    opacity: 1;
+    border-color: currentColor;
+}
+
+/* Contorno visible al moverse entre pildoras con el teclado */
+.btn-check:focus-visible + .tag-option {
+    outline: 2px solid var(--week);
+    outline-offset: 2px;
+}
+
+/* Titulo del detalle: se ve como texto grande y al hacer clic aparece el borde del campo */
+.detail-title-input {
+    padding: 4px 8px;
+    margin-left: -8px;
+    font-size: 24px;
+    font-weight: 700;
+    background-color: transparent;
+    border-color: transparent;
+}
+
+.detail-title-input:hover {
+    border-color: var(--border);
+}
+
+/* Estado "Completada" elegido en verde para que se distinga de "Por hacer" */
+.status-toggle button[data-status="COMPLETADA"].is-active {
+    background-color: var(--success);
+    color: #fff;
+}
+
+/* Boton "Eliminar tarea": rojo suave, se llena un poco al pasar el mouse */
+.btn-danger-ghost {
+    --bs-btn-color: var(--danger);
+    --bs-btn-border-color: var(--danger-soft);
+    --bs-btn-hover-bg: var(--danger-soft);
+    --bs-btn-hover-color: var(--danger);
+    --bs-btn-hover-border-color: var(--danger);
+    --bs-btn-active-bg: var(--danger-soft);
+    --bs-btn-active-color: var(--danger);
+    --bs-btn-active-border-color: var(--danger);
+}
+
 /* Alertas de SweetAlert2 con los colores del tema.
    SweetAlert2 carga su propio CSS despues del nuestro, por eso el selector
    es mas largo: asi gana sin tener que usar !important */

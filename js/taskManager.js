@@ -174,13 +174,22 @@ class TaskManager {
     return task;
   }
 
-  // Actualiza titulo, descripcion y estado de una tarea existente (PUT)
-  updateTaskDetails(taskId, { name, description, status }) {
+  // Actualiza titulo, descripcion y estado de una tarea existente (PUT).
+  // Desde el modal de detalle tambien llegan las fechas y la categoria;
+  // si alguno de esos datos no llega, la tarea conserva el que ya tenia
+  updateTaskDetails(taskId, { name, description, status, startDate, endDate, tag }) {
     return this.updateTaskOnServer(taskId, (task) => {
       task.name = name.trim();
       task.description = description.trim();
       if (status === "PORHACER" || status === "COMPLETADA") {
         task.status = status;
+      }
+      if (startDate) {
+        task.startDate = startDate;
+        task.endDate = endDate || startDate;
+      }
+      if (TASK_TAGS.includes(tag)) {
+        task.tag = tag;
       }
     });
   }

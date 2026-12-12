@@ -43,8 +43,11 @@ const taskDetailModal =
 
 const detailTaskNumberBadge = document.querySelector("#detailTaskNumberBadge");
 const detailTaskNameInput = document.querySelector("#detailTaskNameInput");
-const detailTaskStatusSelect = document.querySelector("#detailTaskStatusSelect");
-const detailTaskDateBadge = document.querySelector("#detailTaskDateBadge");
+// Selector de estado (Por hacer | Completada) y fechas editables del detalle
+const detailStatusToggle = document.querySelector("#detailStatusToggle");
+const detailTaskStartInput = document.querySelector("#detailTaskStartInput");
+const detailTaskEndInput = document.querySelector("#detailTaskEndInput");
+const deleteTaskBtn = document.querySelector("#deleteTaskBtn");
 const detailTaskDescriptionInput = document.querySelector("#detailTaskDescriptionInput");
 const enableChecklistBtn = document.querySelector("#enableChecklistBtn");
 const removeChecklistBtn = document.querySelector("#removeChecklistBtn");
@@ -57,6 +60,35 @@ const addChecklistItemForm = document.querySelector("#addChecklistItemForm");
 const newChecklistItemInput = document.querySelector("#newChecklistItemInput");
 
 let activeDetailTaskId = null;
+
+// Devuelve la categoria marcada en un grupo de pildoras (por el name de los radios)
+function getCheckedTag(groupName) {
+    const checked = document.querySelector(`input[name="${groupName}"]:checked`);
+    return checked ? checked.value : "Personal";
+}
+
+// Marca la pildora de la categoria indicada dentro de un grupo
+function setCheckedTag(groupName, tag) {
+    document.querySelectorAll(`input[name="${groupName}"]`).forEach((input) => {
+        input.checked = input.value === tag;
+    });
+}
+
+// Marca en el detalle el boton del estado indicado (Por hacer o Completada)
+function setDetailStatus(status) {
+    if (!detailStatusToggle) return;
+    detailStatusToggle.querySelectorAll("[data-status]").forEach((button) => {
+        const isActive = button.dataset.status === status;
+        button.classList.toggle("is-active", isActive);
+        button.setAttribute("aria-pressed", String(isActive));
+    });
+}
+
+// Lee que estado esta marcado en el detalle
+function getDetailStatus() {
+    const active = detailStatusToggle ? detailStatusToggle.querySelector("[data-status].is-active") : null;
+    return active ? active.dataset.status : "PORHACER";
+}
 
 // Devuelve la fecha local de hoy en formato YYYY-MM-DD
 function getTodayDateStr() {
@@ -530,12 +562,15 @@ function openTaskDetailModal(taskId) {
 
     if (detailTaskNumberBadge) detailTaskNumberBadge.textContent = `Tarea ${displayNum}`;
     if (detailTaskNameInput) detailTaskNameInput.value = task.name || "";
-    if (detailTaskStatusSelect) detailTaskStatusSelect.value = task.status || "PORHACER";
-    if (detailTaskDateBadge) {
-        detailTaskDateBadge.textContent =
-            task.startDate && task.endDate
-                ? taskManager.buildDueDateLabel(task.startDate, task.endDate)
-                : task.dueDate || "";
+    setDetailStatus(task.status || "PORHACER");
+    setCheckedTag("detailTaskTag", task.tag);
+
+    // Fechas actuales de la tarea; "Hasta" no deja elegir un dia antes de "Desde"
+    const range = taskManager.getTaskRange(task);
+    if (detailTaskStartInput) detailTaskStartInput.value = range.start;
+    if (detailTaskEndInput) {
+        detailTaskEndInput.value = range.end;
+        detailTaskEndInput.min = range.start;
     }
     if (detailTaskDescriptionInput) detailTaskDescriptionInput.value = task.description || "";
     if (newChecklistItemInput) newChecklistItemInput.value = "";
@@ -642,11 +677,13 @@ if (taskForm) {
 
             isSubmittingTask = true;
             try {
+                // La categoria sale de la pildora marcada en el formulario
                 await taskManager.addTask(
                     taskData.name,
                     taskData.description,
                     taskData.startDate,
-                    effectiveEndDate
+                    effectiveEndDate,
+                    getCheckedTag("newTaskTag")
                 );
             } catch (error) {
                 // No se limpia el formulario para no perder lo escrito
@@ -674,7 +711,7 @@ if (taskForm) {
 }
 
 // Pide confirmacion con SweetAlert2 y elimina la tarea (DELETE).
-// Queda lista para el boton "Eliminar tarea" del modal de detalle (paso 6).
+// La usa el boton "Eliminar tarea" del modal de detalle.
 async function confirmAndDeleteTask(taskId) {
     const taskFound = taskManager.getTaskById(taskId);
     const taskLabel = taskFound ? `"${taskFound.name}"` : `la Tarea ${taskId}`;
@@ -709,10 +746,34 @@ async function confirmAndDeleteTask(taskId) {
     return true;
 }
 
+// Abre el modal "Nueva tarea" con la fecha de la columna ya puesta.
+// Si estaba abierto el rango de fechas se cierra, para que la tarea quede en ese dia
+function openNewTaskModalWithDate(dateStr) {
+    if (dateStr && newTaskStartDateInput) {
+        newTaskStartDateInput.value = dateStr;
+        if (endDateWrapper && newTaskEndDateInput && !endDateWrapper.classList.contains("d-none")) {
+            endDateWrapper.classList.add("d-none");
+            newTaskEndDateInput.value = "";
+            if (toggleRangeBtn) {
+                toggleRangeBtn.innerHTML = `<i class="bi bi-calendar-range"></i> Elegir rango de fechas`;
+            }
+        }
+        syncDateInputsMin();
+    }
+    if (newTaskModal) newTaskModal.show();
+}
+
+// Al abrirse el modal "Nueva tarea" el cursor queda listo en el titulo
+if (newTaskModalEl && newTaskNameInput) {
+    newTaskModalEl.addEventListener("shown.bs.modal", () => {
+        newTaskNameInput.focus();
+    });
+}
+
 // Un solo listener para todo el tablero: cada boton dice que hacer con data-action
 //  - toggle: completar o reabrir la tarea
 //  - open: abrir el modal de detalle
-//  - add-here: abrir el modal "Nueva tarea" (en el paso 6 tambien llenara la fecha)
+//  - add-here: abrir el modal "Nueva tarea" con la fecha de esa columna
 if (board) {
     board.addEventListener("click", async (event) => {
         const actionElement = event.target.closest("[data-action]");
@@ -720,7 +781,7 @@ if (board) {
         const action = actionElement.dataset.action;
 
         if (action === "add-here") {
-            if (newTaskModal) newTaskModal.show();
+            openNewTaskModalWithDate(actionElement.dataset.date);
             return;
         }
 
@@ -839,7 +900,26 @@ if (removeChecklistBtn) {
     });
 }
 
-// Guarda cambios de titulo, descripcion y estado desde el modal de detalles
+// Botones Por hacer | Completada del detalle: solo cambian cual esta marcado;
+// el cambio se envia al servidor al pulsar "Guardar cambios"
+if (detailStatusToggle) {
+    detailStatusToggle.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-status]");
+        if (button) setDetailStatus(button.dataset.status);
+    });
+}
+
+// Al cambiar "Desde", "Hasta" no puede quedar antes; si quedo antes se iguala a "Desde"
+if (detailTaskStartInput && detailTaskEndInput) {
+    detailTaskStartInput.addEventListener("change", () => {
+        detailTaskEndInput.min = detailTaskStartInput.value;
+        if (detailTaskEndInput.value && detailTaskEndInput.value < detailTaskStartInput.value) {
+            detailTaskEndInput.value = detailTaskStartInput.value;
+        }
+    });
+}
+
+// Guarda cambios de titulo, descripcion, estado, fechas y categoria desde el modal de detalles
 if (saveTaskDetailsBtn) {
     saveTaskDetailsBtn.addEventListener("click", async () => {
         if (activeDetailTaskId === null) return;
@@ -847,10 +927,23 @@ if (saveTaskDetailsBtn) {
 
         const updatedName = detailTaskNameInput ? detailTaskNameInput.value.trim() : "";
         const updatedDescription = detailTaskDescriptionInput ? detailTaskDescriptionInput.value.trim() : "";
-        const updatedStatus = detailTaskStatusSelect ? detailTaskStatusSelect.value : "PORHACER";
+        const updatedStatus = getDetailStatus();
+        const updatedStart = detailTaskStartInput ? detailTaskStartInput.value : "";
+        // Si "Hasta" queda vacio, la tarea dura solo el dia de "Desde"
+        const updatedEnd = detailTaskEndInput && detailTaskEndInput.value ? detailTaskEndInput.value : updatedStart;
 
         if (!updatedName) {
             showSwalAlert("Titulo requerido", "El titulo de la tarea no puede quedar vacio.");
+            return;
+        }
+
+        if (!updatedStart) {
+            showSwalAlert("Fecha requerida", "La tarea necesita una fecha de inicio (Desde).");
+            return;
+        }
+
+        if (updatedEnd < updatedStart) {
+            showSwalAlert("Rango de fechas invertido", "La fecha Hasta no puede ser anterior a la fecha Desde.");
             return;
         }
 
@@ -858,16 +951,35 @@ if (saveTaskDetailsBtn) {
             const saved = await taskManager.updateTaskDetails(taskId, {
                 name: updatedName,
                 description: updatedDescription,
-                status: updatedStatus
+                status: updatedStatus,
+                startDate: updatedStart,
+                endDate: updatedEnd,
+                tag: getCheckedTag("detailTaskTag")
             });
             if (saved) {
-                showSwalAlert("Cambios guardados", "Los detalles de la tarea se actualizaron.", "success");
+                showToast("Cambios guardados", "success");
             }
         } catch (error) {
             // El modal queda abierto con lo escrito para poder reintentar
             showServerError(error);
         }
         refreshTaskViews(taskId);
+    });
+}
+
+// Boton "Eliminar tarea" del detalle: pide confirmacion, borra la tarea
+// y si se borro cierra el modal (la tarjeta ya desaparecio del tablero)
+if (deleteTaskBtn) {
+    deleteTaskBtn.addEventListener("click", async () => {
+        if (activeDetailTaskId === null) return;
+        const taskId = activeDetailTaskId;
+
+        const deleted = await confirmAndDeleteTask(taskId);
+        if (deleted) {
+            activeDetailTaskId = null;
+            if (taskDetailModal) taskDetailModal.hide();
+            showToast("Tarea eliminada", "success");
+        }
     });
 }
 

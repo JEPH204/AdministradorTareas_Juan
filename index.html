@@ -130,15 +130,16 @@
     </main>
 </div>
 
-<!-- Modal NUEVA TAREA: contiene el formulario de siempre con las mismas validaciones (se restiliza en el paso 6) -->
+<!-- Modal NUEVA TAREA: mismo formulario y mismas validaciones, con selector de categoria.
+     "+ Anadir aqui" lo abre con la fecha de la columna ya puesta -->
 <div class="modal fade" id="newTaskModal" tabindex="-1" aria-labelledby="newTaskModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content rounded-4">
+        <div class="modal-content">
             <div class="modal-header">
                 <h2 class="modal-title fs-5 fw-bold" id="newTaskModalLabel">Nueva tarea</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
-            <div class="modal-body text-center">
+            <div class="modal-body">
                 <div id="alertError" class="alert alert-danger d-none py-3 mb-3 small fw-bold shadow-sm border-0 rounded-3 text-center" role="alert">
                     <i class="bi bi-exclamation-triangle-fill me-2"></i> Completa todos los campos requeridos.
                 </div>
@@ -146,19 +147,32 @@
                 <!-- [Cambio SweetAlert2 novalidate evita el globo gris del navegador para mostrar siempre SweetAlert2 -->
                 <form id="taskForm" novalidate>
                     <div class="mb-3">
-                        <label class="form-label fw-bold" for="newTaskNameInput">TITULO</label>
-                        <input type="text" class="form-control text-center" id="newTaskNameInput" placeholder="Dale un titulo a tu tarea">
+                        <label class="field-label" for="newTaskNameInput">Título</label>
+                        <input type="text" class="form-control" id="newTaskNameInput" placeholder="Dale un titulo a tu tarea">
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-bold" for="newTaskDescriptionInput">DESCRIPCIÓN</label>
-                        <textarea class="form-control text-center" id="newTaskDescriptionInput" rows="2" placeholder="Descripcion..."></textarea>
+                        <label class="field-label" for="newTaskDescriptionInput">Descripción</label>
+                        <textarea class="form-control" id="newTaskDescriptionInput" rows="2" placeholder="Descripcion..."></textarea>
                     </div>
+
+                    <!-- Categoria: tres pildoras de las que solo se elige una ("Personal" viene marcada) -->
+                    <fieldset class="mb-3">
+                        <legend class="field-label">Categoría</legend>
+                        <div class="tag-picker">
+                            <input type="radio" class="btn-check" name="newTaskTag" id="newTaskTagEstudio" value="Estudio">
+                            <label class="tag-option tag-estudio" for="newTaskTagEstudio">Estudio</label>
+                            <input type="radio" class="btn-check" name="newTaskTag" id="newTaskTagTrabajo" value="Trabajo">
+                            <label class="tag-option tag-trabajo" for="newTaskTagTrabajo">Trabajo</label>
+                            <input type="radio" class="btn-check" name="newTaskTag" id="newTaskTagPersonal" value="Personal" checked>
+                            <label class="tag-option tag-personal" for="newTaskTagPersonal">Personal</label>
+                        </div>
+                    </fieldset>
 
                     <!-- Campo único de fecha (y opción desplegable para elegir un rango hasta otra fecha) -->
-                    <div class="mb-3">
-                        <label class="form-label fw-bold" for="newTaskStartDateInput">FECHA</label>
-                        <input type="date" class="form-control text-center" id="newTaskStartDateInput">
+                    <div class="mb-4">
+                        <label class="field-label" for="newTaskStartDateInput">Fecha</label>
+                        <input type="date" class="form-control" id="newTaskStartDateInput">
 
                         <div class="mt-2">
                             <button
@@ -171,13 +185,15 @@
                         </div>
 
                         <div id="endDateWrapper" class="mt-2 d-none">
-                            <label class="form-label text-muted small fw-bold mb-1" for="newTaskEndDateInput">HASTA LA FECHA</label>
-                            <input type="date" class="form-control text-center" id="newTaskEndDateInput">
+                            <label class="field-label" for="newTaskEndDateInput">Hasta la fecha</label>
+                            <input type="date" class="form-control" id="newTaskEndDateInput">
                         </div>
                     </div>
 
-                    <div class="d-flex justify-content-center">
-                        <button type="submit" class="btn btn-accent w-50 fw-bold btn-add-task">AGREGAR TAREA</button>
+                    <!-- Botones al pie: cancelar a la izquierda y crear a la derecha -->
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-ghost fw-semibold" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-accent fw-bold btn-add-task">Crear tarea</button>
                     </div>
                 </form>
             </div>
@@ -185,47 +201,61 @@
     </div>
 </div>
 
-<!-- Modal de detalles y checklist opcional tipo tarjeta -->
-<div class="modal fade" id="taskDetailModal" tabindex="-1" aria-labelledby="taskDetailModalLabel" aria-hidden="true">
+<!-- Modal de DETALLE: titulo grande, estado, fechas, categoria, descripcion,
+     checklist opcional y boton para eliminar la tarea -->
+<div class="modal fade" id="taskDetailModal" tabindex="-1" aria-labelledby="detailTaskNumberBadge" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content rounded-4">
-            <div class="modal-header">
+        <div class="modal-content">
+            <div class="modal-header align-items-start">
                 <div class="w-100 pe-3">
-                    <span class="badge badge-soft fw-bold fs-6 mb-2" id="detailTaskNumberBadge">Tarea 1</span>
-                    <input type="text" class="form-control fw-bold fs-5" id="detailTaskNameInput" placeholder="Titulo de la tarea">
+                    <span class="badge badge-soft fw-bold mb-2" id="detailTaskNumberBadge">Tarea 1</span>
+                    <!-- El titulo se edita directo aqui; se ve como texto grande hasta que se hace clic -->
+                    <input type="text" class="form-control detail-title-input" id="detailTaskNameInput" placeholder="Titulo de la tarea" aria-label="Titulo de la tarea">
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
 
             <div class="modal-body">
-                <!-- Estado compacto y fecha visible a su lado -->
-                <div class="mb-4">
-                    <div class="d-flex align-items-center gap-3 flex-wrap">
-                        <div>
-                            <label class="form-label small fw-bold d-block mb-1" for="detailTaskStatusSelect">ESTADO</label>
-                            <select class="form-select form-select-sm w-auto fw-semibold" id="detailTaskStatusSelect">
-                                <option value="PORHACER">PORHACER</option>
-                                <option value="COMPLETADA">COMPLETADA</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <span class="small fw-bold d-block mb-1">FECHA</span>
-                            <span class="badge badge-soft fw-bold fs-6 px-3 py-2" id="detailTaskDateBadge">06/12</span>
-                        </div>
+                <!-- Estado como selector de dos botones: Por hacer | Completada -->
+                <div class="mb-3">
+                    <span class="field-label" id="detailStatusLabel">Estado</span>
+                    <div class="segmented status-toggle" id="detailStatusToggle" role="group" aria-labelledby="detailStatusLabel">
+                        <button type="button" data-status="PORHACER" aria-pressed="true"><i class="bi bi-circle me-1"></i> Por hacer</button>
+                        <button type="button" data-status="COMPLETADA" aria-pressed="false"><i class="bi bi-check-circle me-1"></i> Completada</button>
                     </div>
                 </div>
 
-                <div class="mb-4">
-                    <label class="form-label small fw-bold" for="detailTaskDescriptionInput">DESCRIPCION DETALLADA</label>
-                    <textarea class="form-control" id="detailTaskDescriptionInput" rows="3" placeholder="Anade o edita una descripcion mas detallada..."></textarea>
-                    <div class="mt-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
-                        <button type="button" class="btn btn-outline-info btn-sm fw-semibold" id="enableChecklistBtn">
-                            <i class="bi bi-check2-square"></i> Anadir checklist
-                        </button>
+                <!-- Fechas editables: "Hasta" nunca puede quedar antes de "Desde" -->
+                <div class="row g-3 mb-3">
+                    <div class="col-6">
+                        <label class="field-label" for="detailTaskStartInput">Desde</label>
+                        <input type="date" class="form-control" id="detailTaskStartInput">
+                    </div>
+                    <div class="col-6">
+                        <label class="field-label" for="detailTaskEndInput">Hasta</label>
+                        <input type="date" class="form-control" id="detailTaskEndInput">
+                    </div>
+                </div>
 
-                        <button type="button" class="btn btn-primary btn-sm fw-semibold" id="saveTaskDetailsBtn">
-                            <i class="bi bi-check2-circle"></i> Guardar cambios de tarea
+                <!-- Categoria de la tarea, con las mismas pildoras del formulario nuevo -->
+                <fieldset class="mb-3">
+                    <legend class="field-label">Categoría</legend>
+                    <div class="tag-picker" id="detailTagPicker">
+                        <input type="radio" class="btn-check" name="detailTaskTag" id="detailTaskTagEstudio" value="Estudio">
+                        <label class="tag-option tag-estudio" for="detailTaskTagEstudio">Estudio</label>
+                        <input type="radio" class="btn-check" name="detailTaskTag" id="detailTaskTagTrabajo" value="Trabajo">
+                        <label class="tag-option tag-trabajo" for="detailTaskTagTrabajo">Trabajo</label>
+                        <input type="radio" class="btn-check" name="detailTaskTag" id="detailTaskTagPersonal" value="Personal">
+                        <label class="tag-option tag-personal" for="detailTaskTagPersonal">Personal</label>
+                    </div>
+                </fieldset>
+
+                <div class="mb-4">
+                    <label class="field-label" for="detailTaskDescriptionInput">Descripción</label>
+                    <textarea class="form-control" id="detailTaskDescriptionInput" rows="3" placeholder="Anade o edita una descripcion mas detallada..."></textarea>
+                    <div class="mt-2">
+                        <button type="button" class="btn btn-ghost btn-sm fw-semibold" id="enableChecklistBtn">
+                            <i class="bi bi-check2-square"></i> Anadir checklist
                         </button>
                     </div>
                 </div>
@@ -233,10 +263,10 @@
                 <!-- Seccion opcional de checklist (solo visible si se activa en la tarea) -->
                 <div id="checklistSection" class="d-none pt-3 border-top">
                     <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
-                        <h6 class="fw-bold mb-0"><i class="bi bi-check2-square me-1 text-info"></i> Checklist</h6>
+                        <h3 class="fs-6 fw-bold mb-0"><i class="bi bi-check2-square me-1"></i> Checklist</h3>
                         <div class="d-flex align-items-center gap-2">
                             <span class="small fw-bold" id="checklistProgressText">0% (0/0)</span>
-                            <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" id="removeChecklistBtn" title="Quitar checklist de esta tarea">
+                            <button type="button" class="btn btn-ghost btn-sm py-0 px-2" id="removeChecklistBtn" title="Quitar checklist de esta tarea">
                                 Quitar
                             </button>
                         </div>
@@ -250,15 +280,24 @@
 
                     <form class="d-flex gap-2" id="addChecklistItemForm">
                         <input type="text" class="form-control" id="newChecklistItemInput" placeholder="Anade un elemento al checklist...">
-                        <button type="submit" class="btn btn-success btn-sm text-nowrap fw-semibold">
+                        <button type="submit" class="btn btn-accent btn-sm text-nowrap fw-semibold">
                             <i class="bi bi-plus-lg"></i> Anadir
                         </button>
                     </form>
                 </div>
             </div>
 
-            <div class="modal-footer">
-                <button type="button" class="btn btn-accent btn-sm fw-bold" data-bs-dismiss="modal">Cerrar</button>
+            <!-- Pie: eliminar a la izquierda (en rojo) y guardar a la derecha -->
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-danger-ghost btn-sm fw-semibold" id="deleteTaskBtn">
+                    <i class="bi bi-trash3 me-1"></i> Eliminar tarea
+                </button>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-ghost btn-sm fw-semibold" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="button" class="btn btn-accent btn-sm fw-bold" id="saveTaskDetailsBtn">
+                        <i class="bi bi-check2-circle me-1"></i> Guardar cambios
+                    </button>
+                </div>
             </div>
         </div>
     </div>
