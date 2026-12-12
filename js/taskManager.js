@@ -1,8 +1,104 @@
+// URL base de la API del backend (Spring Boot desplegado en Render)
+const API_URL = "https://backadministradortareas.onrender.com/api/tasks";
+
 class TaskManager {
-  // Inicializa el arreglo de tareas y el contador de IDs
-  constructor(currentId = 0) {
+  // Inicializa el arreglo de tareas y el registro de tareas con peticiones pendientes
+  constructor() {
     this.tasks = [];
-    this.currentId = currentId;
+    this.pendingTaskIds = new Set();
+  }
+
+  // Indica si una tarea tiene una peticion al servidor en curso
+  isTaskPending(taskId) {
+    return this.pendingTaskIds.has(taskId);
+  }
+
+  // Hace la peticion fetch; lanza un Error (con .status) si la respuesta no es 2xx
+  async request(url, options = {}) {
+    const config = { ...options };
+    if (config.body !== undefined) {
+      config.headers = { "Content-Type": "application/json" };
+      config.body = JSON.stringify(config.body);
+    }
+
+    const response = await fetch(url, config);
+    if (!response.ok) {
+      const error = new Error(`Error ${response.status} en ${config.method || "GET"} ${url}`);
+      error.status = response.status;
+      throw error;
+    }
+
+    // 204 No Content (DELETE) no trae body
+    if (response.status === 204) return null;
+    return response.json();
+  }
+
+  // Convierte una tarea del backend al formato del front:
+  // dueDate del backend es la fecha final real -> endDate; dueDate pasa a ser la etiqueta visual
+  fromApi(apiTask) {
+    const startDate = apiTask.startDate || "";
+    const endDate = apiTask.dueDate || startDate;
+    const checklist = Array.isArray(apiTask.checklist) ? apiTask.checklist : [];
+
+    return {
+      id: apiTask.id,
+      name: apiTask.name || "",
+      description: apiTask.description ?? "",
+      startDate: startDate,
+      endDate: endDate,
+      dueDate: this.buildDueDateLabel(startDate, endDate),
+      status: apiTask.status || "PORHACER",
+      hasChecklist:
+        typeof apiTask.hasChecklist === "boolean" ? apiTask.hasChecklist : checklist.length > 0,
+      checklist: checklist.map((item) => ({
+        id: item.id,
+        text: item.text,
+        completed: Boolean(item.completed)
+      }))
+    };
+  }
+
+  // Convierte una tarea del front al JSON del backend (sin id, sin endDate ni etiqueta)
+  toApi(task) {
+    return {
+      name: task.name,
+      description: task.description,
+      startDate: task.startDate,
+      dueDate: task.endDate,
+      status: task.status,
+      hasChecklist: Boolean(task.hasChecklist),
+      checklist: (Array.isArray(task.checklist) ? task.checklist : []).map((item) => ({
+        id: item.id,
+        text: item.text,
+        completed: Boolean(item.completed)
+      }))
+    };
+  }
+
+  // Aplica un cambio sobre una COPIA de la tarea, la envia con PUT y solo si el servidor
+  // responde bien reemplaza la tarea local. Devuelve false si no hubo cambio o si la tarea
+  // ya tiene una peticion pendiente (evita que un PUT pise a otro).
+  async updateTaskOnServer(taskId, applyChange) {
+    const currentTask = this.getTaskById(taskId);
+    if (!currentTask || this.isTaskPending(taskId)) return false;
+
+    const draft = structuredClone(currentTask);
+    if (applyChange(draft) === false) return false;
+
+    this.pendingTaskIds.add(taskId);
+    try {
+      const savedTask = await this.request(`${API_URL}/${taskId}`, {
+        method: "PUT",
+        body: this.toApi(draft)
+      });
+      const index = this.tasks.findIndex((task) => task.id === taskId);
+      if (index !== -1) {
+        this.tasks[index] = this.fromApi(savedTask);
+      }
+      return true;
+    } finally {
+      this.pendingTaskIds.delete(taskId);
+    }
   }
 
   // Busca y devuelve la tarea en this.tasks que coincida con taskId
@@ -42,108 +138,101 @@ class TaskManager {
     return `${startShort} - ${endShort}`;
   }
 
-  // Incrementa currentId y agrega una tarea con checklist opcional desactivado por defecto
-  addTask(name, description, dueDate, status, startDate = "", endDate = "") {
-    this.currentId++;
-    const effectiveStart = startDate || dueDate;
-    const effectiveEnd = endDate || effectiveStart;
-    const formattedDueDate =
-      this.buildDueDateLabel(effectiveStart, effectiveEnd) || dueDate;
+  // Crea la tarea en el backend con POST y la agrega usando el id que devuelve el servidor
+  async addTask(name, description, startDate, endDate = "") {
+    const effectiveEnd = endDate || startDate;
 
-    this.tasks.push({
-      id: this.currentId,
-      name: name,
-      description: description,
-      dueDate: formattedDueDate,
-      startDate: effectiveStart,
-      endDate: effectiveEnd,
-      status: "PORHACER",
-      hasChecklist: false,
-      checklist: []
+    const createdTask = await this.request(API_URL, {
+      method: "POST",
+      body: {
+        name: name.trim(),
+        description: description.trim(),
+        startDate: startDate,
+        dueDate: effectiveEnd,
+        status: "PORHACER",
+        hasChecklist: false,
+        checklist: []
+      }
     });
+
+    const task = this.fromApi(createdTask);
+    this.tasks.push(task);
+    return task;
   }
 
-  // Actualiza titulo, descripcion y estado de una tarea existente
+  // Actualiza titulo, descripcion y estado de una tarea existente (PUT)
   updateTaskDetails(taskId, { name, description, status }) {
-    const targetTask = this.getTaskById(taskId);
-    if (!targetTask) return false;
-
-    targetTask.name = name.trim();
-    targetTask.description = description.trim();
-    if (status === "PORHACER" || status === "COMPLETADA") {
-      targetTask.status = status;
-    }
-    return true;
-  }
-
-  // Activa o desactiva el checklist opcional de una tarea
-  setTaskChecklistEnabled(taskId, enabled) {
-    const targetTask = this.getTaskById(taskId);
-    if (!targetTask) return false;
-
-    if (!Array.isArray(targetTask.checklist)) {
-      targetTask.checklist = [];
-    }
-
-    targetTask.hasChecklist = Boolean(enabled);
-    if (!targetTask.hasChecklist) {
-      targetTask.checklist = [];
-    }
-    return true;
-  }
-
-  // Agrega un elemento al checklist de una tarea y marca que tiene checklist activo
-  addChecklistItem(taskId, text) {
-    const targetTask = this.getTaskById(taskId);
-    const cleanText = (text || "").trim();
-    if (!targetTask || !cleanText) return false;
-
-    if (!Array.isArray(targetTask.checklist)) {
-      targetTask.checklist = [];
-    }
-
-    targetTask.hasChecklist = true;
-    targetTask.checklist.push({
-      id: Date.now() + Math.floor(Math.random() * 1000),
-      text: cleanText,
-      completed: false
+    return this.updateTaskOnServer(taskId, (task) => {
+      task.name = name.trim();
+      task.description = description.trim();
+      if (status === "PORHACER" || status === "COMPLETADA") {
+        task.status = status;
+      }
     });
-    return true;
   }
 
-  // Alterna el estado completado de un elemento del checklist
+  // Activa o desactiva el checklist opcional de una tarea (PUT)
+  setTaskChecklistEnabled(taskId, enabled) {
+    return this.updateTaskOnServer(taskId, (task) => {
+      task.hasChecklist = Boolean(enabled);
+      if (!task.hasChecklist) {
+        task.checklist = [];
+      }
+    });
+  }
+
+  // Agrega un elemento al checklist de una tarea y marca que tiene checklist activo (PUT)
+  addChecklistItem(taskId, text) {
+    const cleanText = (text || "").trim();
+    if (!cleanText) return Promise.resolve(false);
+
+    return this.updateTaskOnServer(taskId, (task) => {
+      task.hasChecklist = true;
+      task.checklist.push({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        text: cleanText,
+        completed: false
+      });
+    });
+  }
+
+  // Alterna el estado completado de un elemento del checklist (PUT)
   toggleChecklistItem(taskId, itemId) {
-    const targetTask = this.getTaskById(taskId);
-    if (!targetTask || !Array.isArray(targetTask.checklist)) return false;
-
-    const item = targetTask.checklist.find((entry) => entry.id === itemId);
-    if (!item) return false;
-
-    item.completed = !item.completed;
-    return true;
+    return this.updateTaskOnServer(taskId, (task) => {
+      const item = task.checklist.find((entry) => entry.id === itemId);
+      if (!item) return false;
+      item.completed = !item.completed;
+    });
   }
 
-  // Elimina un elemento del checklist de una tarea
+  // Elimina un elemento del checklist de una tarea (PUT)
   deleteChecklistItem(taskId, itemId) {
-    const targetTask = this.getTaskById(taskId);
-    if (!targetTask || !Array.isArray(targetTask.checklist)) return false;
-
-    targetTask.checklist = targetTask.checklist.filter((entry) => entry.id !== itemId);
-    return true;
+    return this.updateTaskOnServer(taskId, (task) => {
+      task.checklist = task.checklist.filter((entry) => entry.id !== itemId);
+    });
   }
 
-  // Recupera la tarea con getTaskById(taskId) y alterna su estado
+  // Alterna el estado de la tarea entre PORHACER y COMPLETADA (PUT)
   toggleTaskStatus(taskId) {
-    const targetTask = this.getTaskById(taskId);
-    if (!targetTask) return false;
-
-    const isNowCompleted = targetTask.status !== "COMPLETADA";
-    targetTask.status = isNowCompleted ? "COMPLETADA" : "PORHACER";
-    return isNowCompleted;
+    return this.updateTaskOnServer(taskId, (task) => {
+      task.status = task.status !== "COMPLETADA" ? "COMPLETADA" : "PORHACER";
+    });
   }
 
-  // Crea un nuevo arreglo conservando solo las tareas cuyo id sea distinto a taskId
-  deleteTask(taskId) {
+  // Elimina la tarea en el backend (DELETE) y luego la quita del arreglo local.
+  // Si el servidor responde 404 la tarea ya no existe, asi que tambien se quita de la pantalla.
+  async deleteTask(taskId) {
+    if (this.isTaskPending(taskId)) return false;
+
+    this.pendingTaskIds.add(taskId);
+    try {
+      await this.request(`${API_URL}/${taskId}`, { method: "DELETE" });
+    } catch (error) {
+      if (error.status !== 404) throw error;
+    } finally {
+      this.pendingTaskIds.delete(taskId);
+    }
+
     const newTasks = [];
     for (let task of this.tasks) {
       if (task.id !== taskId) {
@@ -151,6 +240,7 @@ class TaskManager {
       }
     }
     this.tasks = newTasks;
+    return true;
   }
 
   // Genera el HTML de cada tarjeta de tarea
@@ -225,50 +315,13 @@ class TaskManager {
     tasksContainer.innerHTML = tasksHtmlList.join("");
   }
 
-  // Guarda las tareas y currentId en localStorage
-  save() {
-    try {
-      localStorage.setItem("tasks", JSON.stringify(this.tasks));
-      localStorage.setItem("currentId", String(this.currentId));
-    } catch (error) {
-      console.error("No se pudieron guardar las tareas en localStorage:", error);
-    }
-  }
-
-  // Carga las tareas y currentId desde localStorage y normaliza campos opcionales
-  load() {
-    try {
-      const tasksJson = localStorage.getItem("tasks");
-      const savedCurrentId = localStorage.getItem("currentId");
-
-      if (tasksJson) {
-        const parsedTasks = JSON.parse(tasksJson);
-        if (Array.isArray(parsedTasks)) {
-          this.tasks = parsedTasks.map((task) => {
-            const items = Array.isArray(task.checklist) ? task.checklist : [];
-            return {
-              ...task,
-              checklist: items,
-              hasChecklist:
-                typeof task.hasChecklist === "boolean"
-                  ? task.hasChecklist
-                  : items.length > 0
-            };
-          });
-        }
-      }
-
-      if (savedCurrentId !== null && savedCurrentId !== "") {
-        const parsedId = Number(savedCurrentId);
-        if (!Number.isNaN(parsedId)) {
-          this.currentId = parsedId;
-        }
-      } else if (this.tasks.length > 0) {
-        this.currentId = Math.max(...this.tasks.map((task) => Number(task.id) || 0));
-      }
-    } catch (error) {
-      console.error("No se pudieron cargar las tareas desde localStorage:", error);
-      this.tasks = [];
-    }
+  // Carga las tareas desde el backend (GET), las convierte al formato del front
+  // y las ordena por id para que la numeracion "Tarea N" sea estable
+  async load() {
+    const apiTasks = await this.request(API_URL);
+    const list = Array.isArray(apiTasks) ? apiTasks : [];
+    this.tasks = list
+      .map((apiTask) => this.fromApi(apiTask))
+      .sort((a, b) => a.id - b.id);
   }
 }

@@ -311,15 +311,81 @@ function openTaskDetailModal(taskId) {
     taskDetailModal.show();
 }
 
-// Restaura las tareas guardadas en localStorage y pinta la interfaz al cargar
-taskManager.load();
-taskManager.render();
-renderTodayTasks();
+// Muestra un mensaje de error segun la respuesta del servidor
+function showServerError(error) {
+    console.error(error);
 
-// Escucha el evento submit del formulario para registrar, guardar y pintar la tarea
+    if (error && error.status === 400) {
+        showSwalAlert("Datos no validos", "El servidor rechazo los datos de la tarea.", "error");
+    } else if (error && error.status === 404) {
+        showSwalAlert("Tarea no encontrada", "La tarea ya no existe en el servidor. Recarga la pagina.", "error");
+    } else {
+        showSwalAlert(
+            "Error de conexion",
+            "No se pudo comunicar con el servidor. Verifica que el backend este encendido e intenta de nuevo.",
+            "error"
+        );
+    }
+}
+
+// Vuelve a pintar las tarjetas, MIS TAREAS HOY y el checklist si el modal muestra esa tarea
+function refreshTaskViews(taskId) {
+    taskManager.render();
+    renderTodayTasks();
+    if (taskId !== undefined && activeDetailTaskId === taskId) {
+        renderTaskChecklist(taskManager.getTaskById(taskId));
+    }
+}
+
+// Boton de crear tarea y bandera de carga inicial: mientras se cargan las tareas no se
+// permite crear, porque si el GET termina despues del POST la tarea nueva desapareceria
+const addTaskButton = taskForm ? taskForm.querySelector(".btn-add-task") : null;
+let isLoadingTasks = false;
+
+// Carga las tareas desde el backend (GET) y pinta la interfaz al iniciar.
+// Muestra "Cargando tareas..." porque Render (plan gratuito) puede tardar ~50 s en despertar.
+async function initApp() {
+    isLoadingTasks = true;
+    if (addTaskButton) addTaskButton.disabled = true;
+
+    if (tasksContainer) {
+        tasksContainer.innerHTML = `
+            <div class="col-12 text-muted py-3">
+                <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                Cargando tareas... la primera carga puede tardar hasta un minuto.
+            </div>`;
+    }
+    if (todayTasksList) {
+        todayTasksList.innerHTML = `<li class="text-muted py-2">Cargando...</li>`;
+    }
+
+    try {
+        await taskManager.load();
+    } catch (error) {
+        console.error("No se pudieron cargar las tareas:", error);
+        showSwalAlert(
+            "Sin conexion con el servidor",
+            "No se pudieron cargar las tareas. Verifica tu conexion e intenta recargar la pagina en unos segundos.",
+            "error"
+        );
+    } finally {
+        isLoadingTasks = false;
+        if (addTaskButton) addTaskButton.disabled = false;
+    }
+    taskManager.render();
+    renderTodayTasks();
+}
+
+initApp();
+
+// Evita enviar dos POST si se hace doble submit mientras el servidor responde
+let isSubmittingTask = false;
+
+// Escucha el evento submit del formulario para validar, enviar (POST) y pintar la tarea
 if (taskForm) {
-    taskForm.addEventListener("submit", (event) => {
+    taskForm.addEventListener("submit", async (event) => {
         event.preventDefault();
+        if (isSubmittingTask || isLoadingTasks) return;
 
         const taskData = {
             name: newTaskNameInput.value,
@@ -342,21 +408,22 @@ if (taskForm) {
             const effectiveEndDate =
                 taskData.endDate.trim() !== "" ? taskData.endDate : taskData.startDate;
 
-            const dueDateLabel = taskManager.buildDueDateLabel(
-                taskData.startDate,
-                effectiveEndDate
-            );
+            isSubmittingTask = true;
+            try {
+                await taskManager.addTask(
+                    taskData.name,
+                    taskData.description,
+                    taskData.startDate,
+                    effectiveEndDate
+                );
+            } catch (error) {
+                // No se limpia el formulario para no perder lo escrito
+                showServerError(error);
+                return;
+            } finally {
+                isSubmittingTask = false;
+            }
 
-            taskManager.addTask(
-                taskData.name,
-                taskData.description,
-                dueDateLabel,
-                "PORHACER",
-                taskData.startDate,
-                effectiveEndDate
-            );
-
-            taskManager.save();
             taskManager.render();
             renderTodayTasks();
 
@@ -389,11 +456,12 @@ if (tasksContainer) {
             if (!card) return;
 
             const taskId = Number(card.dataset.taskId);
-            taskManager.toggleTaskStatus(taskId);
-
-            taskManager.save();
-            taskManager.render();
-            renderTodayTasks();
+            try {
+                await taskManager.toggleTaskStatus(taskId);
+            } catch (error) {
+                showServerError(error);
+            }
+            refreshTaskViews(taskId);
             return;
         }
 
@@ -427,8 +495,12 @@ if (tasksContainer) {
 
             if (!confirmed) return;
 
-            taskManager.deleteTask(taskId);
-            taskManager.save();
+            try {
+                await taskManager.deleteTask(taskId);
+            } catch (error) {
+                showServerError(error);
+                return;
+            }
 
             taskManager.render();
             renderTodayTasks();
@@ -438,35 +510,42 @@ if (tasksContainer) {
 
 // Activa el checklist opcional para la tarea abierta
 if (enableChecklistBtn) {
-    enableChecklistBtn.addEventListener("click", () => {
+    enableChecklistBtn.addEventListener("click", async () => {
         if (activeDetailTaskId === null) return;
-        const updated = taskManager.setTaskChecklistEnabled(activeDetailTaskId, true);
-        if (updated) {
-            taskManager.save();
-            taskManager.render();
-            renderTaskChecklist(taskManager.getTaskById(activeDetailTaskId));
-            if (newChecklistItemInput) newChecklistItemInput.focus();
+        const taskId = activeDetailTaskId;
+
+        let updated = false;
+        try {
+            updated = await taskManager.setTaskChecklistEnabled(taskId, true);
+        } catch (error) {
+            showServerError(error);
         }
+
+        refreshTaskViews(taskId);
+        if (updated && newChecklistItemInput) newChecklistItemInput.focus();
     });
 }
 
 // Quita el checklist opcional de la tarea abierta
 if (removeChecklistBtn) {
-    removeChecklistBtn.addEventListener("click", () => {
+    removeChecklistBtn.addEventListener("click", async () => {
         if (activeDetailTaskId === null) return;
-        const updated = taskManager.setTaskChecklistEnabled(activeDetailTaskId, false);
-        if (updated) {
-            taskManager.save();
-            taskManager.render();
-            renderTaskChecklist(taskManager.getTaskById(activeDetailTaskId));
+        const taskId = activeDetailTaskId;
+
+        try {
+            await taskManager.setTaskChecklistEnabled(taskId, false);
+        } catch (error) {
+            showServerError(error);
         }
+        refreshTaskViews(taskId);
     });
 }
 
 // Guarda cambios de titulo, descripcion y estado desde el modal de detalles
 if (saveTaskDetailsBtn) {
-    saveTaskDetailsBtn.addEventListener("click", () => {
+    saveTaskDetailsBtn.addEventListener("click", async () => {
         if (activeDetailTaskId === null) return;
+        const taskId = activeDetailTaskId;
 
         const updatedName = detailTaskNameInput ? detailTaskNameInput.value.trim() : "";
         const updatedDescription = detailTaskDescriptionInput ? detailTaskDescriptionInput.value.trim() : "";
@@ -477,68 +556,78 @@ if (saveTaskDetailsBtn) {
             return;
         }
 
-        const saved = taskManager.updateTaskDetails(activeDetailTaskId, {
-            name: updatedName,
-            description: updatedDescription,
-            status: updatedStatus
-        });
-
-        if (saved) {
-            taskManager.save();
-            taskManager.render();
-            renderTodayTasks();
-            showSwalAlert("Cambios guardados", "Los detalles de la tarea se actualizaron.", "success");
+        try {
+            const saved = await taskManager.updateTaskDetails(taskId, {
+                name: updatedName,
+                description: updatedDescription,
+                status: updatedStatus
+            });
+            if (saved) {
+                showSwalAlert("Cambios guardados", "Los detalles de la tarea se actualizaron.", "success");
+            }
+        } catch (error) {
+            // El modal queda abierto con lo escrito para poder reintentar
+            showServerError(error);
         }
+        refreshTaskViews(taskId);
     });
 }
 
-// Agrega un nuevo elemento al checklist desde el modal
+// Agrega un nuevo elemento al checklist desde el modal (PUT)
 if (addChecklistItemForm) {
-    addChecklistItemForm.addEventListener("submit", (event) => {
+    addChecklistItemForm.addEventListener("submit", async (event) => {
         event.preventDefault();
         if (activeDetailTaskId === null || !newChecklistItemInput) return;
+        const taskId = activeDetailTaskId;
 
         const text = newChecklistItemInput.value.trim();
         if (!text) return;
 
-        const added = taskManager.addChecklistItem(activeDetailTaskId, text);
-        if (added) {
-            taskManager.save();
-            taskManager.render();
-            newChecklistItemInput.value = "";
-            renderTaskChecklist(taskManager.getTaskById(activeDetailTaskId));
+        try {
+            const added = await taskManager.addChecklistItem(taskId, text);
+            if (added) newChecklistItemInput.value = "";
+        } catch (error) {
+            showServerError(error);
         }
+        refreshTaskViews(taskId);
     });
 }
 
-// Marca o elimina elementos del checklist dentro del modal
+// Marca o elimina elementos del checklist dentro del modal (PUT)
 if (checklistItemsContainer) {
-    checklistItemsContainer.addEventListener("change", (event) => {
+    checklistItemsContainer.addEventListener("change", async (event) => {
         const toggleInput = event.target.closest(".checklist-toggle");
         if (!toggleInput || activeDetailTaskId === null) return;
+        const taskId = activeDetailTaskId;
 
         const row = toggleInput.closest("[data-checklist-id]");
         if (!row) return;
 
         const itemId = Number(row.dataset.checklistId);
-        taskManager.toggleChecklistItem(activeDetailTaskId, itemId);
-        taskManager.save();
-        taskManager.render();
-        renderTaskChecklist(taskManager.getTaskById(activeDetailTaskId));
+        try {
+            await taskManager.toggleChecklistItem(taskId, itemId);
+        } catch (error) {
+            showServerError(error);
+        }
+        // Si fallo o se ignoro (peticion pendiente), esto devuelve la casilla a su estado real
+        refreshTaskViews(taskId);
     });
 
-    checklistItemsContainer.addEventListener("click", (event) => {
+    checklistItemsContainer.addEventListener("click", async (event) => {
         const deleteBtn = event.target.closest(".checklist-delete");
         if (!deleteBtn || activeDetailTaskId === null) return;
+        const taskId = activeDetailTaskId;
 
         const row = deleteBtn.closest("[data-checklist-id]");
         if (!row) return;
 
         const itemId = Number(row.dataset.checklistId);
-        taskManager.deleteChecklistItem(activeDetailTaskId, itemId);
-        taskManager.save();
-        taskManager.render();
-        renderTaskChecklist(taskManager.getTaskById(activeDetailTaskId));
+        try {
+            await taskManager.deleteChecklistItem(taskId, itemId);
+        } catch (error) {
+            showServerError(error);
+        }
+        refreshTaskViews(taskId);
     });
 }
 
