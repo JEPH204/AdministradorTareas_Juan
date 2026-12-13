@@ -1,19 +1,29 @@
 // URL base de la API del backend (Spring Boot desplegado en Render)
 const API_URL = "https://backadministradortareas.onrender.com/api/tasks";
 
+// Categorias que puede tener una tarea; si llega una desconocida se usa Personal
+const TASK_TAGS = ["Estudio", "Trabajo", "Personal"];
+const DEFAULT_TASK_TAG = "Personal";
+
+// Nombres cortos para las fechas de las tarjetas, por ejemplo Mie 9 dic
+const SHORT_DAY_NAMES = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+const SHORT_MONTH_NAMES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
 class TaskManager {
-  // Inicializa el arreglo de tareas y el registro de tareas con peticiones pendientes
+  // Guarda las tareas y los ids de las tareas que esperan respuesta del servidor
   constructor() {
     this.tasks = [];
     this.pendingTaskIds = new Set();
   }
 
-  // Indica si una tarea tiene una peticion al servidor en curso
+  // Dice si una tarea tiene una peticion al servidor en curso
   isTaskPending(taskId) {
     return this.pendingTaskIds.has(taskId);
   }
 
-  // Hace la peticion fetch; lanza un Error (con .status) si la respuesta no es 2xx
+  // ===== DATOS: comunicacion con el backend =====
+
+  // Hace la peticion fetch y lanza un Error con .status si la respuesta no es 2xx
   async request(url, options = {}) {
     const config = { ...options };
     if (config.body !== undefined) {
@@ -33,8 +43,7 @@ class TaskManager {
     return response.json();
   }
 
-  // Convierte una tarea del backend al formato del front:
-  // dueDate del backend es la fecha final real -> endDate; dueDate pasa a ser la etiqueta visual
+  // Pasa una tarea del backend al formato del front (dueDate del backend es la fecha final)
   fromApi(apiTask) {
     const startDate = apiTask.startDate || "";
     const endDate = apiTask.dueDate || startDate;
@@ -46,8 +55,8 @@ class TaskManager {
       description: apiTask.description ?? "",
       startDate: startDate,
       endDate: endDate,
-      dueDate: this.buildDueDateLabel(startDate, endDate),
       status: apiTask.status || "PORHACER",
+      tag: TASK_TAGS.includes(apiTask.tag) ? apiTask.tag : DEFAULT_TASK_TAG,
       hasChecklist:
         typeof apiTask.hasChecklist === "boolean" ? apiTask.hasChecklist : checklist.length > 0,
       checklist: checklist.map((item) => ({
@@ -58,7 +67,7 @@ class TaskManager {
     };
   }
 
-  // Convierte una tarea del front al JSON del backend (sin id, sin endDate ni etiqueta)
+  // Pasa una tarea del front al JSON que espera el backend (sin id)
   toApi(task) {
     return {
       name: task.name,
@@ -66,6 +75,7 @@ class TaskManager {
       startDate: task.startDate,
       dueDate: task.endDate,
       status: task.status,
+      tag: task.tag,
       hasChecklist: Boolean(task.hasChecklist),
       checklist: (Array.isArray(task.checklist) ? task.checklist : []).map((item) => ({
         id: item.id,
@@ -75,9 +85,7 @@ class TaskManager {
     };
   }
 
-  // Aplica un cambio sobre una COPIA de la tarea, la envia con PUT y solo si el servidor
-  // responde bien reemplaza la tarea local. Devuelve false si no hubo cambio o si la tarea
-  // ya tiene una peticion pendiente (evita que un PUT pise a otro).
+  // Cambia una copia de la tarea, la envia con PUT y solo si el servidor la guarda reemplaza la local
   async updateTaskOnServer(taskId, applyChange) {
     const currentTask = this.getTaskById(taskId);
     if (!currentTask || this.isTaskPending(taskId)) return false;
@@ -101,46 +109,23 @@ class TaskManager {
     }
   }
 
-  // Busca y devuelve la tarea en this.tasks que coincida con taskId
+  // Busca la tarea con ese id
   getTaskById(taskId) {
-    let foundTask;
-    for (let task of this.tasks) {
-      if (task.id === taskId) {
-        foundTask = task;
-      }
-    }
-    return foundTask;
+    return this.tasks.find((task) => task.id === taskId);
   }
 
-  // Devuelve el numero correlativo visible de la tarea segun su posicion actual
+  // Numero visible de la tarea (Tarea 1, Tarea 2...) segun su posicion
   getTaskDisplayNumber(taskId) {
     const index = this.tasks.findIndex((task) => task.id === taskId);
     return index !== -1 ? index + 1 : taskId;
   }
 
-  // Convierte una fecha "YYYY-MM-DD" a formato corto "DD/MM"
-  formatShortDate(dateStr) {
-    if (!dateStr || typeof dateStr !== "string") return "";
-    const parts = dateStr.split("-");
-    if (parts.length !== 3) return dateStr;
-    const day = parts[2];
-    const month = parts[1];
-    return `${day}/${month}`;
-  }
+  // ===== ACCIONES SOBRE TAREAS =====
 
-  // Construye la etiqueta visible en formato "DD/MM" o "DD/MM - DD/MM"
-  buildDueDateLabel(startDate, endDate) {
-    const startShort = this.formatShortDate(startDate);
-    const endShort = this.formatShortDate(endDate);
-
-    if (!startShort) return endShort;
-    if (!endShort || startDate === endDate) return startShort;
-    return `${startShort} - ${endShort}`;
-  }
-
-  // Crea la tarea en el backend con POST y la agrega usando el id que devuelve el servidor
-  async addTask(name, description, startDate, endDate = "") {
+  // Crea la tarea con POST y la guarda con el id que devuelve el servidor
+  async addTask(name, description, startDate, endDate = "", tag = DEFAULT_TASK_TAG) {
     const effectiveEnd = endDate || startDate;
+    const safeTag = TASK_TAGS.includes(tag) ? tag : DEFAULT_TASK_TAG;
 
     const createdTask = await this.request(API_URL, {
       method: "POST",
@@ -150,6 +135,7 @@ class TaskManager {
         startDate: startDate,
         dueDate: effectiveEnd,
         status: "PORHACER",
+        tag: safeTag,
         hasChecklist: false,
         checklist: []
       }
@@ -160,28 +146,29 @@ class TaskManager {
     return task;
   }
 
-  // Actualiza titulo, descripcion y estado de una tarea existente (PUT)
-  updateTaskDetails(taskId, { name, description, status }) {
+  // Guarda lo editado en el modal de detalle; si falta un dato la tarea conserva el que tenia
+  updateTaskDetails(taskId, { name, description, status, startDate, endDate, tag }) {
     return this.updateTaskOnServer(taskId, (task) => {
       task.name = name.trim();
       task.description = description.trim();
-      if (status === "PORHACER" || status === "COMPLETADA") {
-        task.status = status;
+      if (status === "PORHACER" || status === "COMPLETADA") task.status = status;
+      if (startDate) {
+        task.startDate = startDate;
+        task.endDate = endDate || startDate;
       }
+      if (TASK_TAGS.includes(tag)) task.tag = tag;
     });
   }
 
-  // Activa o desactiva el checklist opcional de una tarea (PUT)
+  // Activa o quita el checklist de una tarea (al quitarlo se borran sus elementos)
   setTaskChecklistEnabled(taskId, enabled) {
     return this.updateTaskOnServer(taskId, (task) => {
       task.hasChecklist = Boolean(enabled);
-      if (!task.hasChecklist) {
-        task.checklist = [];
-      }
+      if (!task.hasChecklist) task.checklist = [];
     });
   }
 
-  // Agrega un elemento al checklist de una tarea y marca que tiene checklist activo (PUT)
+  // Agrega un elemento al checklist de la tarea
   addChecklistItem(taskId, text) {
     const cleanText = (text || "").trim();
     if (!cleanText) return Promise.resolve(false);
@@ -196,7 +183,7 @@ class TaskManager {
     });
   }
 
-  // Alterna el estado completado de un elemento del checklist (PUT)
+  // Marca o desmarca un elemento del checklist
   toggleChecklistItem(taskId, itemId) {
     return this.updateTaskOnServer(taskId, (task) => {
       const item = task.checklist.find((entry) => entry.id === itemId);
@@ -205,22 +192,21 @@ class TaskManager {
     });
   }
 
-  // Elimina un elemento del checklist de una tarea (PUT)
+  // Borra un elemento del checklist
   deleteChecklistItem(taskId, itemId) {
     return this.updateTaskOnServer(taskId, (task) => {
       task.checklist = task.checklist.filter((entry) => entry.id !== itemId);
     });
   }
 
-  // Alterna el estado de la tarea entre PORHACER y COMPLETADA (PUT)
+  // Cambia la tarea entre Por hacer y Completada
   toggleTaskStatus(taskId) {
     return this.updateTaskOnServer(taskId, (task) => {
       task.status = task.status !== "COMPLETADA" ? "COMPLETADA" : "PORHACER";
     });
   }
 
-  // Elimina la tarea en el backend (DELETE) y luego la quita del arreglo local.
-  // Si el servidor responde 404 la tarea ya no existe, asi que tambien se quita de la pantalla.
+  // Borra la tarea con DELETE; si el servidor dice 404 ya no existia y tambien se quita
   async deleteTask(taskId) {
     if (this.isTaskPending(taskId)) return false;
 
@@ -233,90 +219,333 @@ class TaskManager {
       this.pendingTaskIds.delete(taskId);
     }
 
-    const newTasks = [];
-    for (let task of this.tasks) {
-      if (task.id !== taskId) {
-        newTasks.push(task);
-      }
-    }
-    this.tasks = newTasks;
+    this.tasks = this.tasks.filter((task) => task.id !== taskId);
     return true;
   }
 
-  // Genera el HTML de cada tarjeta de tarea
-  createTaskHtml(task, displayNumber = task.id) {
-    const displayDate =
-      task.startDate && task.endDate
-        ? this.buildDueDateLabel(task.startDate, task.endDate)
-        : task.dueDate;
+  // ===== FECHAS Y FILTROS: solo calculan, las fechas van como texto YYYY-MM-DD =====
 
-    const isCompleted = task.status === "COMPLETADA";
-    const completedClass = isCompleted ? " task-completed" : "";
-    const toggleBtnClass = isCompleted ? "btn-outline-secondary" : "btn-outline-success";
-    const toggleIconClass = isCompleted ? "bi-clock-history" : "bi-check-lg";
-    const toggleTitle = isCompleted
-      ? "Desmarcar y volver a pendiente"
-      : "Marcar como completada";
-    const statusBadgeClass = isCompleted ? "bg-success text-white" : "bg-light text-dark";
+  // Convierte YYYY-MM-DD en un Date con hora local
+  parseDate(dateStr) {
+    const [year, month, day] = dateStr.split("-").map(Number);
+    return new Date(year, month - 1, day);
+  }
 
+  // Convierte un Date en texto YYYY-MM-DD
+  toDateStr(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  // Suma dias a una fecha (con numero negativo resta)
+  addDays(dateStr, days) {
+    const date = this.parseDate(dateStr);
+    date.setDate(date.getDate() + days);
+    return this.toDateStr(date);
+  }
+
+  // Lunes y domingo de la semana en la que cae la fecha
+  getWeekRange(dateStr) {
+    const daysSinceMonday = (this.parseDate(dateStr).getDay() + 6) % 7;
+    const start = this.addDays(dateStr, -daysSinceMonday);
+    return { start, end: this.addDays(start, 6) };
+  }
+
+  // Inicio y fin de la tarea (sin fin termina el mismo dia)
+  getTaskRange(task) {
+    const start = task.startDate || "";
+    return { start, end: task.endDate || start };
+  }
+
+  // Dice si la tarea esta completada
+  isCompleted(task) {
+    return task.status === "COMPLETADA";
+  }
+
+  // La tarea esta activa ese dia si cae entre su inicio y su fin
+  isActiveOn(task, dateStr) {
+    const range = this.getTaskRange(task);
+    return range.start <= dateStr && dateStr <= range.end;
+  }
+
+  // La tarea toca el rango si comparten al menos un dia
+  overlapsRange(task, startStr, endStr) {
+    const range = this.getTaskRange(task);
+    return range.start <= (endStr || startStr) && range.end >= startStr;
+  }
+
+  // Atrasada: sigue pendiente y su fecha final ya paso
+  isOverdue(task, todayStr) {
+    return task.status === "PORHACER" && this.getTaskRange(task).end < todayStr;
+  }
+
+  // Pendientes de Esta semana: las que tocan la semana mas las atrasadas viejas
+  isPendingForWeek(task, todayStr, weekStart, weekEnd) {
+    if (this.isCompleted(task)) return false;
+    return this.overlapsRange(task, weekStart, weekEnd) || this.isOverdue(task, todayStr);
+  }
+
+  // Orden de pendientes: atrasadas primero, luego por fecha de inicio y luego por id
+  sortPending(tasks, todayStr) {
+    return [...tasks].sort((a, b) => {
+      const overdueA = this.isOverdue(a, todayStr) ? 0 : 1;
+      const overdueB = this.isOverdue(b, todayStr) ? 0 : 1;
+      if (overdueA !== overdueB) return overdueA - overdueB;
+      if (a.startDate !== b.startDate) return a.startDate < b.startDate ? -1 : 1;
+      return a.id - b.id;
+    });
+  }
+
+  // Orden de completadas: la de fecha mas reciente primero
+  sortCompleted(tasks) {
+    return [...tasks].sort((a, b) => {
+      const endA = this.getTaskRange(a).end;
+      const endB = this.getTaskRange(b).end;
+      if (endA !== endB) return endA > endB ? -1 : 1;
+      return b.id - a.id;
+    });
+  }
+
+  // Conteos de los filtros de la barra lateral
+  getCounts(todayStr, weekStart, weekEnd) {
+    let hoy = 0;
+    let semana = 0;
+    let completadas = 0;
+
+    for (const task of this.tasks) {
+      if (this.isCompleted(task)) {
+        completadas++;
+        continue;
+      }
+      if (this.isActiveOn(task, todayStr)) hoy++;
+      if (this.isPendingForWeek(task, todayStr, weekStart, weekEnd)) semana++;
+    }
+
+    return { hoy, semana, todas: this.tasks.length, completadas };
+  }
+
+  // Progreso semanal: de las tareas que tocan la semana, cuantas estan completadas
+  getWeekProgress(weekStart, weekEnd) {
+    const weekTasks = this.tasks.filter((task) => this.overlapsRange(task, weekStart, weekEnd));
+    const done = weekTasks.filter((task) => this.isCompleted(task)).length;
+    return { done, total: weekTasks.length };
+  }
+
+  // Porcentaje redondeado, 0 si no hay total
+  getPercent(done, total) {
+    return total > 0 ? Math.round((done / total) * 100) : 0;
+  }
+
+  // ===== CALENDARIO =====
+
+  // Tareas pendientes y completadas activas en un dia (para el punto del calendario)
+  getDayTaskCounts(dateStr) {
+    let pending = 0;
+    let completed = 0;
+    for (const task of this.tasks) {
+      if (!this.isActiveOn(task, dateStr)) continue;
+      if (this.isCompleted(task)) completed++;
+      else pending++;
+    }
+    return { pending, completed };
+  }
+
+  // 42 dias desde el lunes, asi todos los meses miden igual y la barra no salta
+  getMonthGridDates(monthStr) {
+    const gridStart = this.getWeekRange(`${monthStr}-01`).start;
+    return Array.from({ length: 42 }, (_, i) => this.addDays(gridStart, i));
+  }
+
+  // Mueve un mes YYYY-MM hacia adelante o atras (Date resuelve el cambio de anio)
+  shiftMonth(monthStr, delta) {
+    const [year, month] = monthStr.split("-").map(Number);
+    return this.toDateStr(new Date(year, month - 1 + delta, 1)).slice(0, 7);
+  }
+
+  // ===== COLUMNAS DEL TABLERO =====
+
+  // Arma las columnas de cada filtro; addDate es la fecha del boton Anadir aqui (null = sin boton)
+  getColumns(view, todayStr, selectedDay = null) {
+    const tomorrowStr = this.addDays(todayStr, 1);
+    const week = this.getWeekRange(todayStr);
+    const pending = this.tasks.filter((task) => !this.isCompleted(task));
+    const completed = this.tasks.filter((task) => this.isCompleted(task));
+    const column = (key, title, dotVar, tasks, addDate, emptyText) => ({ key, title, dotVar, tasks, addDate, emptyText });
+
+    if (view === "hoy") {
+      return [
+        column("hoy-porhacer", "Por hacer", "--accent",
+          this.sortPending(pending.filter((task) => this.isActiveOn(task, todayStr)), todayStr),
+          todayStr, "Nada para hoy"),
+        column("hoy-completadas", "Completadas", "--success",
+          this.sortCompleted(completed.filter((task) => this.isActiveOn(task, todayStr))),
+          null, "Nada completado hoy")
+      ];
+    }
+
+    if (view === "todas") {
+      return [
+        column("todas-encurso", "En curso", "--accent",
+          this.sortPending(pending.filter((task) => task.startDate <= todayStr), todayStr),
+          todayStr, "Nada en curso"),
+        column("todas-proximas", "Próximas", "--week",
+          this.sortPending(pending.filter((task) => task.startDate > todayStr), todayStr),
+          tomorrowStr, "Nada próximo"),
+        column("todas-completadas", "Completadas", "--success",
+          this.sortCompleted(completed), null, "Aún no hay tareas completadas")
+      ];
+    }
+
+    if (view === "completadas") {
+      return [
+        column("completadas", "Completadas", "--success",
+          this.sortCompleted(completed), null, "Aún no hay tareas completadas")
+      ];
+    }
+
+    if (view === "dia" && selectedDay) {
+      // Si el dia ya paso, Anadir aqui propone hoy porque no se crean tareas en el pasado
+      const addDate = selectedDay >= todayStr ? selectedDay : todayStr;
+      return [
+        column("dia-porhacer", "Por hacer", "--accent",
+          this.sortPending(pending.filter((task) => this.isActiveOn(task, selectedDay)), todayStr),
+          addDate, "Nada pendiente este día"),
+        column("dia-completadas", "Completadas", "--success",
+          this.sortCompleted(completed.filter((task) => this.isActiveOn(task, selectedDay))),
+          null, "Nada completado este día")
+      ];
+    }
+
+    // Filtro por defecto: Esta semana
+    const weekPending = pending.filter((task) => this.isPendingForWeek(task, todayStr, week.start, week.end));
+    return [
+      column("semana-hoy", "Hoy", "--accent",
+        this.sortPending(weekPending.filter((task) => this.isActiveOn(task, todayStr)), todayStr),
+        todayStr, "Nada para hoy"),
+      column("semana-resto", "Resto de la semana", "--week",
+        this.sortPending(weekPending.filter((task) => !this.isActiveOn(task, todayStr)), todayStr),
+        tomorrowStr, "Nada más esta semana"),
+      column("semana-completadas", "Completadas", "--success",
+        this.sortCompleted(completed.filter((task) => this.overlapsRange(task, week.start, week.end))),
+        null, "Nada completado esta semana")
+    ];
+  }
+
+  // ===== HTML DE TARJETAS Y FILAS =====
+
+  // Escapa lo que escribe el usuario para que se vea como texto y no se ejecute como HTML
+  escapeHtml(text) {
+    return String(text ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  // Fecha de un solo dia: Hoy, Manana o Mie 9 dic (con el anio si no es el actual)
+  formatFriendlyDay(dateStr, todayStr) {
+    if (!dateStr) return "";
+    if (dateStr === todayStr) return "Hoy";
+    if (dateStr === this.addDays(todayStr, 1)) return "Mañana";
+
+    const date = this.parseDate(dateStr);
+    const yearSuffix = dateStr.slice(0, 4) !== todayStr.slice(0, 4) ? ` ${date.getFullYear()}` : "";
+    return `${SHORT_DAY_NAMES[date.getDay()]} ${date.getDate()} ${SHORT_MONTH_NAMES[date.getMonth()]}${yearSuffix}`;
+  }
+
+  // Fecha de la tarea: un dia, 10 - 16 dic, 28 nov - 3 dic o con anios si cruza de anio
+  formatTaskDate(task, todayStr) {
+    const range = this.getTaskRange(task);
+    if (!range.start) return "";
+    if (range.start === range.end) return this.formatFriendlyDay(range.start, todayStr);
+
+    const start = this.parseDate(range.start);
+    const end = this.parseDate(range.end);
+    const startMonth = SHORT_MONTH_NAMES[start.getMonth()];
+    const endMonth = SHORT_MONTH_NAMES[end.getMonth()];
+
+    if (start.getFullYear() !== end.getFullYear()) {
+      return `${start.getDate()} ${startMonth} ${start.getFullYear()} – ${end.getDate()} ${endMonth} ${end.getFullYear()}`;
+    }
+
+    const yearSuffix = end.getFullYear() !== Number(todayStr.slice(0, 4)) ? ` ${end.getFullYear()}` : "";
+    if (start.getMonth() === end.getMonth()) {
+      return `${start.getDate()} – ${end.getDate()} ${endMonth}${yearSuffix}`;
+    }
+    return `${start.getDate()} ${startMonth} – ${end.getDate()} ${endMonth}${yearSuffix}`;
+  }
+
+  // Piezas que comparten la tarjeta y la fila: datos, circulo de completar, etiquetas y fecha
+  getTaskViewData(task, todayStr) {
+    const isCompleted = this.isCompleted(task);
+    const isOverdue = this.isOverdue(task, todayStr);
     const checklist = Array.isArray(task.checklist) ? task.checklist : [];
-    const completedCount = checklist.filter((item) => item.completed).length;
-    const showChecklistBadge = Boolean(task.hasChecklist) || checklist.length > 0;
-    const checklistBadge = showChecklistBadge
-      ? `<span class="badge bg-light text-dark small ms-1"><i class="bi bi-check2-square"></i> ${completedCount}/${checklist.length}</span>`
+    const doneItems = checklist.filter((item) => item.completed).length;
+    const checkLabel = isCompleted ? "Desmarcar y volver a pendiente" : "Marcar como completada";
+
+    return {
+      stateClass: isCompleted ? " is-completed" : "",
+      doneItems,
+      totalItems: checklist.length,
+      percent: this.getPercent(doneItems, checklist.length),
+      checkHtml: `<button type="button" class="task-check" data-action="toggle" aria-label="${checkLabel}" title="${checkLabel}"><i class="bi bi-check-lg"></i></button>`,
+      tagsHtml: `<span class="tag tag-${task.tag.toLowerCase()}">${task.tag}</span>${isOverdue ? `<span class="tag tag-overdue">Atrasada</span>` : ""}`,
+      dateHtml: `<span class="task-date${isOverdue ? " is-overdue" : ""}"><i class="bi bi-calendar3 me-1"></i>${this.formatTaskDate(task, todayStr)}</span>`
+    };
+  }
+
+  // HTML de la tarjeta (vista Tablero); data-action le dice a app.js que hacer al clic
+  createTaskHtml(task, todayStr) {
+    const data = this.getTaskViewData(task, todayStr);
+    const description = task.description ? `<p class="task-desc">${this.escapeHtml(task.description)}</p>` : "";
+    const checklistHtml = task.hasChecklist
+      ? `
+        <div class="task-progress">
+          <div class="progress" role="progressbar" aria-label="Avance del checklist" aria-valuenow="${data.percent}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar" style="width: ${data.percent}%;"></div>
+          </div>
+          <span>${data.doneItems}/${data.totalItems}</span>
+        </div>`
       : "";
 
     return `
-      <div class="col-md-6">
-        <div class="card border-secondary p-3 position-relative${completedClass}" data-task-id="${task.id}">
-          <div class="position-absolute top-0 end-0 m-2 d-flex align-items-center gap-1">
-            <button
-              type="button"
-              class="btn btn-outline-danger btn-sm rounded-circle delete-button"
-              aria-label="Eliminar tarea"
-              title="Eliminar tarea"
-            >
-              <i class="bi bi-trash"></i>
-            </button>
-
-            <button
-              type="button"
-              class="btn ${toggleBtnClass} btn-sm btn-toggle-complete"
-              aria-label="Marcar o desmarcar tarea completada"
-              title="${toggleTitle}"
-            >
-              <i class="bi ${toggleIconClass}"></i>
-            </button>
-          </div>
-
-          <h6 class="text-muted fw-bold">Tarea ${displayNumber} ${checklistBadge}</h6>
-          <h5 class="card-title">${task.name}</h5>
-          <p class="card-text fw-semibold text-muted small">${task.description}</p>
-
-          <div class="mt-2 mb-2 pt-2 border-top border-light d-flex align-items-center justify-content-between gap-2">
-            <span class="badge bg-secondary text-dark small"><i class="bi bi-clock"></i> ${displayDate}</span>
-            <span class="badge ${statusBadgeClass} small fw-bold">${task.status}</span>
-          </div>
-
-          <button type="button" class="btn btn-outline-light mx-auto btn-sm btn-detail-task">Detalles</button>
+      <article class="task-card${data.stateClass}" data-task-id="${task.id}">
+        <div class="task-card-top">${data.tagsHtml}${data.checkHtml}</div>
+        <button type="button" class="task-title" data-action="open">${this.escapeHtml(task.name)}</button>
+        ${description}
+        ${checklistHtml}
+        <div class="task-footer">
+          ${data.dateHtml}
+          <button type="button" class="task-details" data-action="open">Detalles &rarr;</button>
         </div>
-      </div>
+      </article>
     `;
   }
 
-  // Pinta todas las tareas dentro de #tasksContainer
-  render() {
-    const tasksContainer = document.querySelector("#tasksContainer");
-    if (!tasksContainer) return;
+  // HTML de la fila compacta (vista Lista): circulo, titulo, etiquetas, checklist, fecha y flecha
+  createTaskRowHtml(task, todayStr) {
+    const data = this.getTaskViewData(task, todayStr);
+    const safeName = this.escapeHtml(task.name);
+    const checklistHtml = task.hasChecklist
+      ? `<span class="task-row-checklist" title="Checklist"><i class="bi bi-list-check"></i> ${data.doneItems}/${data.totalItems}</span>`
+      : "";
 
-    const tasksHtmlList = this.tasks.map((task, index) =>
-      this.createTaskHtml(task, index + 1)
-    );
-    tasksContainer.innerHTML = tasksHtmlList.join("");
+    return `
+      <article class="task-row${data.stateClass}" data-task-id="${task.id}">
+        ${data.checkHtml}
+        <button type="button" class="task-title" data-action="open">${safeName}</button>
+        <div class="task-row-meta">${data.tagsHtml}${checklistHtml}${data.dateHtml}</div>
+        <button type="button" class="task-row-open" data-action="open" aria-label="Ver detalles de ${safeName}">
+          <i class="bi bi-chevron-right"></i>
+        </button>
+      </article>
+    `;
   }
 
-  // Carga las tareas desde el backend (GET), las convierte al formato del front
-  // y las ordena por id para que la numeracion "Tarea N" sea estable
+  // Carga las tareas con GET y las ordena por id para que la numeracion sea estable
   async load() {
     const apiTasks = await this.request(API_URL);
     const list = Array.isArray(apiTasks) ? apiTasks : [];

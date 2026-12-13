@@ -1,12 +1,30 @@
-// Instancia principal de TaskManager para gestionar las tareas
+// Instancia principal que guarda y maneja las tareas
 const taskManager = new TaskManager();
 
-// Referencias a elementos del formulario, alertas y contenedores en el DOM
-const taskForm = document.querySelector("#taskForm");
-const alertError = document.querySelector("#alertError");
-const todayTasksList = document.querySelector("#todayTasksList");
-const tasksContainer = document.querySelector("#tasksContainer");
+// ===== REFERENCIAS AL HTML =====
 
+// Barra lateral, encabezado y tablero
+const board = document.querySelector("#board");
+const sidebarEl = document.querySelector("#sidebar");
+const filterList = document.querySelector("#filterList");
+const weekProgressText = document.querySelector("#weekProgressText");
+const weekProgressBar = document.querySelector("#weekProgressBar");
+const filterLabel = document.querySelector("#filterLabel");
+const mainTitle = document.querySelector("#mainTitle");
+const headerChips = document.querySelector("#headerChips");
+const layoutButtons = document.querySelectorAll("[data-layout]");
+const themeButtons = document.querySelectorAll("[data-theme-value]");
+
+// Mini calendario
+const miniCal = document.querySelector("#miniCal");
+const calendarMonthLabel = document.querySelector("#calendarMonthLabel");
+const calendarGrid = document.querySelector("#calendarGrid");
+
+// Modal Nueva tarea
+const newTaskModalEl = document.querySelector("#newTaskModal");
+const newTaskModal = bootstrap.Modal.getOrCreateInstance(newTaskModalEl);
+const taskForm = document.querySelector("#taskForm");
+const addTaskButton = taskForm.querySelector(".btn-add-task");
 const newTaskNameInput = document.querySelector("#newTaskNameInput");
 const newTaskDescriptionInput = document.querySelector("#newTaskDescriptionInput");
 const newTaskStartDateInput = document.querySelector("#newTaskStartDateInput");
@@ -14,643 +32,784 @@ const newTaskEndDateInput = document.querySelector("#newTaskEndDateInput");
 const toggleRangeBtn = document.querySelector("#toggleRangeBtn");
 const endDateWrapper = document.querySelector("#endDateWrapper");
 
-// Referencias del modal de detalles y checklist opcional
+// Modal Detalle y su checklist
 const taskDetailModalEl = document.querySelector("#taskDetailModal");
-const taskDetailModal =
-    taskDetailModalEl && typeof bootstrap !== "undefined"
-        ? new bootstrap.Modal(taskDetailModalEl)
-        : null;
-
+const taskDetailModal = bootstrap.Modal.getOrCreateInstance(taskDetailModalEl);
 const detailTaskNumberBadge = document.querySelector("#detailTaskNumberBadge");
 const detailTaskNameInput = document.querySelector("#detailTaskNameInput");
-const detailTaskStatusSelect = document.querySelector("#detailTaskStatusSelect");
-const detailTaskDateBadge = document.querySelector("#detailTaskDateBadge");
+const detailStatusToggle = document.querySelector("#detailStatusToggle");
+const detailTaskStartInput = document.querySelector("#detailTaskStartInput");
+const detailTaskEndInput = document.querySelector("#detailTaskEndInput");
 const detailTaskDescriptionInput = document.querySelector("#detailTaskDescriptionInput");
+const saveTaskDetailsBtn = document.querySelector("#saveTaskDetailsBtn");
+const deleteTaskBtn = document.querySelector("#deleteTaskBtn");
 const enableChecklistBtn = document.querySelector("#enableChecklistBtn");
 const removeChecklistBtn = document.querySelector("#removeChecklistBtn");
 const checklistSection = document.querySelector("#checklistSection");
-const saveTaskDetailsBtn = document.querySelector("#saveTaskDetailsBtn");
 const checklistProgressText = document.querySelector("#checklistProgressText");
 const checklistProgressBar = document.querySelector("#checklistProgressBar");
 const checklistItemsContainer = document.querySelector("#checklistItemsContainer");
 const addChecklistItemForm = document.querySelector("#addChecklistItemForm");
 const newChecklistItemInput = document.querySelector("#newChecklistItemInput");
 
+// Id de la tarea abierta en el modal de detalle (null si no hay ninguna)
 let activeDetailTaskId = null;
 
-// Devuelve la fecha local de hoy en formato YYYY-MM-DD
+// Banderas que evitan crear tareas mientras se cargan o se envian (doble clic)
+let isLoadingTasks = false;
+let isSubmittingTask = false;
+
+// ===== AYUDANTES GENERALES =====
+
+// Fecha de hoy en texto YYYY-MM-DD
 function getTodayDateStr() {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, "0");
-    const day = String(now.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
+    return taskManager.toDateStr(new Date());
 }
 
-// Configura el atributo min de los inputs de fecha para evitar dias pasados
-function syncDateInputsMin() {
-    const todayStr = getTodayDateStr();
-    if (newTaskStartDateInput) {
-        newTaskStartDateInput.min = todayStr;
-    }
-    if (newTaskEndDateInput) {
-        newTaskEndDateInput.min =
-            newTaskStartDateInput && newTaskStartDateInput.value
-                ? newTaskStartDateInput.value
-                : todayStr;
-    }
+// Si no hay fecha final, la tarea termina el mismo dia que empieza
+function getEffectiveEnd(startDate, endDate) {
+    return endDate && endDate.trim() !== "" ? endDate : startDate;
 }
 
-syncDateInputsMin();
+// Marca como activo el boton que cumpla la condicion y apaga los demas
+function markActiveButtons(buttons, isActive) {
+    buttons.forEach((button) => {
+        const active = isActive(button);
+        button.classList.toggle("is-active", active);
+        button.setAttribute("aria-pressed", String(active));
+    });
+}
 
-// Funcion unificada para mostrar alertas con SweetAlert2
+// Categoria marcada en un grupo de pildoras (por el name de los radios)
+function getCheckedTag(groupName) {
+    const checked = document.querySelector(`input[name="${groupName}"]:checked`);
+    return checked ? checked.value : "Personal";
+}
+
+// Marca la pildora de la categoria indicada
+function setCheckedTag(groupName, tag) {
+    document.querySelectorAll(`input[name="${groupName}"]`).forEach((input) => {
+        input.checked = input.value === tag;
+    });
+}
+
+// Devuelve 1 pendiente o 5 pendientes segun el numero
+function plural(count, singular, pluralWord) {
+    return `${count} ${count === 1 ? singular : pluralWord}`;
+}
+
+// ===== AVISOS (SweetAlert2) =====
+
+// Alerta con boton Entendido para errores y validaciones
 function showSwalAlert(title, text, icon = "warning") {
-    if (typeof Swal !== "undefined") {
-        Swal.fire({
-            icon: icon,
-            title: title,
-            text: text,
-            confirmButtonText: "Entendido",
-            background: "#181c2e",
-            color: "#f8f9fa",
-            confirmButtonColor: "#dc3545"
-        });
+    if (typeof Swal === "undefined") return alert(text);
+    Swal.fire({ icon, title, text, confirmButtonText: "Entendido", confirmButtonColor: "#dc3545" });
+}
+
+// Aviso pequeno abajo a la derecha que se cierra solo
+function showToast(title, icon = "success") {
+    if (typeof Swal === "undefined") return;
+    Swal.fire({ toast: true, position: "bottom-end", icon, title, showConfirmButton: false, timer: 2500, timerProgressBar: true });
+}
+
+// Mensaje de error segun lo que respondio el servidor
+function showServerError(error) {
+    console.error(error);
+    if (error && error.status === 400) {
+        showSwalAlert("Datos no válidos", "El servidor rechazó los datos de la tarea.", "error");
+    } else if (error && error.status === 404) {
+        showSwalAlert("Tarea no encontrada", "La tarea ya no existe en el servidor. Recarga la página.", "error");
     } else {
-        alert(text);
+        showSwalAlert("Error de conexión", "No se pudo comunicar con el servidor. Verifica que el backend esté encendido e intenta de nuevo.", "error");
     }
 }
 
-// Revisa si dos rangos de fechas (YYYY-MM-DD) comparten al menos un dia
-function doDateRangesOverlap(startA, endA, startB, endB) {
-    const effectiveStartA = startA;
-    const effectiveEndA = endA || startA;
-    const effectiveStartB = startB;
-    const effectiveEndB = endB || startB;
+// ===== VALIDACIONES =====
 
-    return effectiveStartA <= effectiveEndB && effectiveEndA >= effectiveStartB;
-}
-
-// Comprueba si ya existe una tarea con el mismo nombre en dias que se cruzan
-function hasDuplicateTaskInDateRange(name, startDate, endDate) {
+// Dice si ya hay otra tarea con el mismo nombre en dias que se cruzan (ignoreId sirve al editar)
+function hasDuplicateTaskInDateRange(name, startDate, endDate, ignoreId = null) {
     const normalizedName = name.trim().toLowerCase();
-    const effectiveEnd = endDate && endDate.trim() !== "" ? endDate : startDate;
-
-    return taskManager.tasks.some((task) => {
-        const taskName = (task.name || "").trim().toLowerCase();
-        if (taskName !== normalizedName) return false;
-
-        const taskStart = task.startDate || task.dueDate;
-        const taskEnd = task.endDate || taskStart;
-
-        return doDateRangesOverlap(taskStart, taskEnd, startDate, effectiveEnd);
-    });
+    return taskManager.tasks.some((task) =>
+        task.id !== ignoreId &&
+        (task.name || "").trim().toLowerCase() === normalizedName &&
+        taskManager.overlapsRange(task, startDate, getEffectiveEnd(startDate, endDate))
+    );
 }
 
-// Muestra u oculta el campo "hasta" cuando se alterna el modo rango de fechas
-if (toggleRangeBtn && endDateWrapper && newTaskEndDateInput) {
-    toggleRangeBtn.addEventListener("click", () => {
-        const isHidden = endDateWrapper.classList.toggle("d-none");
-        if (isHidden) {
-            newTaskEndDateInput.value = "";
-            toggleRangeBtn.innerHTML = `<i class="bi bi-calendar-range"></i> Elegir rango de fechas`;
-        } else {
-            syncDateInputsMin();
-            toggleRangeBtn.innerHTML = `<i class="bi bi-x-circle"></i> Quitar rango de fechas`;
-        }
-    });
-}
-
-// Mantiene sincronizado el minimo de fecha fin cuando cambia la fecha principal
-if (newTaskStartDateInput) {
-    newTaskStartDateInput.addEventListener("change", () => {
-        syncDateInputsMin();
-    });
-}
-
-// Valida campos obligatorios, fechas y duplicados
+// Valida el formulario de Nueva tarea: campos llenos, fechas y duplicados
 function validFormFieldInput(data) {
     const todayStr = getTodayDateStr();
+    const hasEnd = data.endDate.trim() !== "";
 
-    if (
-        data.name.trim() === "" ||
-        data.description.trim() === "" ||
-        data.startDate.trim() === ""
-    ) {
-        showSwalAlert(
-            "Campos incompletos",
-            "Completa todos los campos requeridos."
-        );
+    if (data.name.trim() === "" || data.description.trim() === "" || data.startDate.trim() === "") {
+        showSwalAlert("Campos incompletos", "Completa todos los campos requeridos.");
         return false;
     }
-
     if (data.startDate < todayStr) {
-        showSwalAlert(
-            "Fecha no valida",
-            "No puedes seleccionar una fecha anterior a la fecha actual."
-        );
+        showSwalAlert("Fecha no válida", "No puedes seleccionar una fecha anterior a la fecha actual.");
         return false;
     }
-
-    if (data.endDate.trim() !== "") {
-        if (data.endDate < todayStr) {
-            showSwalAlert(
-                "Rango de fechas no valido",
-                "La fecha final del rango no puede ser anterior a la fecha actual."
-            );
-            return false;
-        }
-        if (data.endDate < data.startDate) {
-            showSwalAlert(
-                "Rango de fechas invertido",
-                "La fecha final no puede ser anterior a la fecha inicial."
-            );
-            return false;
-        }
-    }
-
-    const effectiveEndDate =
-        data.endDate.trim() !== "" ? data.endDate : data.startDate;
-
-    if (hasDuplicateTaskInDateRange(data.name, data.startDate, effectiveEndDate)) {
-        showSwalAlert(
-            "Tarea duplicada",
-            "Ya existe una tarea con ese nombre en una fecha que coincide con la seleccionada."
-        );
+    if (hasEnd && data.endDate < todayStr) {
+        showSwalAlert("Rango de fechas no válido", "La fecha final del rango no puede ser anterior a la fecha actual.");
         return false;
     }
-
+    if (hasEnd && data.endDate < data.startDate) {
+        showSwalAlert("Rango de fechas invertido", "La fecha final no puede ser anterior a la fecha inicial.");
+        return false;
+    }
+    if (hasDuplicateTaskInDateRange(data.name, data.startDate, data.endDate)) {
+        showSwalAlert("Tarea duplicada", "Ya existe una tarea con ese nombre en una fecha que coincide con la seleccionada.");
+        return false;
+    }
     return true;
 }
 
-// Verifica si la fecha de hoy coincide o queda dentro del rango de la tarea
-function isTaskForToday(task, todayStr) {
-    if (task.startDate && task.endDate) {
-        return task.startDate <= todayStr && todayStr <= task.endDate;
+// Valida el modal de detalle: titulo, descripcion, fechas y que no choque con otra tarea
+function validDetailInput(taskId, data) {
+    if (!data.name) {
+        showSwalAlert("Título requerido", "El título de la tarea no puede quedar vacío.");
+        return false;
     }
-    return task.dueDate === todayStr;
+    if (!data.description) {
+        showSwalAlert("Descripción requerida", "La descripción de la tarea no puede quedar vacía.");
+        return false;
+    }
+    if (!data.startDate) {
+        showSwalAlert("Fecha requerida", "La tarea necesita una fecha de inicio (Desde).");
+        return false;
+    }
+    if (data.endDate < data.startDate) {
+        showSwalAlert("Rango de fechas invertido", "La fecha Hasta no puede ser anterior a la fecha Desde.");
+        return false;
+    }
+    if (hasDuplicateTaskInDateRange(data.name, data.startDate, data.endDate, taskId)) {
+        showSwalAlert("Tarea duplicada", "Ya existe otra tarea con ese nombre en una fecha que coincide con la seleccionada.");
+        return false;
+    }
+    return true;
 }
 
-// Filtra las tareas pendientes de hoy y las pinta en MIS TAREAS HOY
-function renderTodayTasks() {
-    if (!todayTasksList) return;
+// ===== FORMULARIO NUEVA TAREA: fechas y rango =====
 
+// Pone el minimo de las fechas para no elegir dias pasados
+function syncDateInputsMin() {
     const todayStr = getTodayDateStr();
-
-    const todayPendingTasks = taskManager.tasks.filter(
-        (task) => isTaskForToday(task, todayStr) && task.status !== "COMPLETADA"
-    );
-
-    if (todayPendingTasks.length === 0) {
-        todayTasksList.innerHTML = `<li class="text-muted py-2">Sin tareas pendientes para hoy.</li>`;
-        return;
-    }
-
-    todayPendingTasks.sort((a, b) => a.id - b.id);
-
-    todayTasksList.innerHTML = todayPendingTasks
-        .map((task) => {
-            const shortDate =
-                task.startDate && task.endDate
-                    ? taskManager.buildDueDateLabel(task.startDate, task.endDate)
-                    : task.dueDate;
-
-            return `
-                <li class="d-flex justify-content-between align-items-center gap-2 py-2 border-bottom border-secondary border-opacity-25">
-                    <span class="text-truncate fw-semibold flex-grow-1" title="${task.name}">${task.name}</span>
-                    <span class="text-nowrap text-muted small">
-                        <i class="bi bi-clock text-warning"></i> ${shortDate}
-                    </span>
-                    <span class="badge bg-warning text-dark fw-bold text-nowrap">
-                        <i class="bi bi-check2-square"></i> ${task.status}
-                    </span>
-                </li>
-            `;
-        })
-        .join("");
+    newTaskStartDateInput.min = todayStr;
+    newTaskEndDateInput.min = newTaskStartDateInput.value || todayStr;
 }
 
-// Muestra u oculta el bloque del checklist segun si la tarea lo tiene activado
-function syncChecklistVisibility(task) {
-    const isEnabled = Boolean(task && task.hasChecklist);
-
-    if (checklistSection) {
-        checklistSection.classList.toggle("d-none", !isEnabled);
-    }
-
-    if (enableChecklistBtn) {
-        enableChecklistBtn.classList.toggle("d-none", isEnabled);
-    }
+// Muestra el texto del boton de rango segun si el rango esta abierto o cerrado
+function setRangeButton(isOpen) {
+    toggleRangeBtn.innerHTML = isOpen
+        ? `<i class="bi bi-x-circle"></i> Quitar rango de fechas`
+        : `<i class="bi bi-calendar-range"></i> Elegir rango de fechas`;
 }
 
-// Pinta el progreso y los elementos del checklist dentro del modal de detalles
-function renderTaskChecklist(task) {
-    if (!task) return;
-    syncChecklistVisibility(task);
-
-    if (!task.hasChecklist || !checklistItemsContainer || !checklistProgressText || !checklistProgressBar) {
-        return;
-    }
-
-    const checklist = Array.isArray(task.checklist) ? task.checklist : [];
-    const total = checklist.length;
-    const completed = checklist.filter((item) => item.completed).length;
-    const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
-
-    checklistProgressText.textContent = `${percent}% (${completed}/${total})`;
-    checklistProgressBar.style.width = `${percent}%`;
-    checklistProgressBar.setAttribute("aria-valuenow", String(percent));
-
-    if (total === 0) {
-        checklistItemsContainer.innerHTML = `<li class="list-group-item bg-transparent text-light small px-0">Sin elementos en el checklist todavia.</li>`;
-        return;
-    }
-
-    checklistItemsContainer.innerHTML = checklist
-        .map((item) => {
-            const checkedAttr = item.completed ? "checked" : "";
-            const textClass = item.completed ? "text-decoration-line-through text-secondary" : "text-light";
-
-            return `
-                <li class="list-group-item bg-transparent border-secondary d-flex justify-content-between align-items-center gap-2 px-0" data-checklist-id="${item.id}">
-                    <div class="form-check m-0 flex-grow-1">
-                        <input class="form-check-input checklist-toggle" type="checkbox" id="chk-${item.id}" ${checkedAttr}>
-                        <label class="form-check-label small ${textClass}" for="chk-${item.id}">
-                            ${item.text}
-                        </label>
-                    </div>
-                    <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 checklist-delete" title="Eliminar elemento" aria-label="Eliminar elemento">
-                        <i class="bi bi-x-lg"></i>
-                    </button>
-                </li>
-            `;
-        })
-        .join("");
+// Cierra el rango de fechas y borra la fecha final
+function closeRangePicker() {
+    endDateWrapper.classList.add("d-none");
+    newTaskEndDateInput.value = "";
+    setRangeButton(false);
 }
 
-// Abre el modal de detalles cargando los datos actuales de la tarea
-function openTaskDetailModal(taskId) {
-    const task = taskManager.getTaskById(taskId);
-    if (!task || !taskDetailModal) return;
-
-    activeDetailTaskId = task.id;
-    const displayNum = taskManager.getTaskDisplayNumber(task.id);
-
-    if (detailTaskNumberBadge) detailTaskNumberBadge.textContent = `Tarea ${displayNum}`;
-    if (detailTaskNameInput) detailTaskNameInput.value = task.name || "";
-    if (detailTaskStatusSelect) detailTaskStatusSelect.value = task.status || "PORHACER";
-    if (detailTaskDateBadge) {
-        detailTaskDateBadge.textContent =
-            task.startDate && task.endDate
-                ? taskManager.buildDueDateLabel(task.startDate, task.endDate)
-                : task.dueDate || "";
-    }
-    if (detailTaskDescriptionInput) detailTaskDescriptionInput.value = task.description || "";
-    if (newChecklistItemInput) newChecklistItemInput.value = "";
-
-    renderTaskChecklist(task);
-    taskDetailModal.show();
-}
-
-// Muestra un mensaje de error segun la respuesta del servidor
-function showServerError(error) {
-    console.error(error);
-
-    if (error && error.status === 400) {
-        showSwalAlert("Datos no validos", "El servidor rechazo los datos de la tarea.", "error");
-    } else if (error && error.status === 404) {
-        showSwalAlert("Tarea no encontrada", "La tarea ya no existe en el servidor. Recarga la pagina.", "error");
+// Abre o cierra el campo Hasta la fecha
+toggleRangeBtn.addEventListener("click", () => {
+    if (endDateWrapper.classList.contains("d-none")) {
+        endDateWrapper.classList.remove("d-none");
+        syncDateInputsMin();
+        setRangeButton(true);
     } else {
-        showSwalAlert(
-            "Error de conexion",
-            "No se pudo comunicar con el servidor. Verifica que el backend este encendido e intenta de nuevo.",
-            "error"
+        closeRangePicker();
+    }
+});
+
+// Al cambiar la fecha principal se actualiza el minimo de la fecha final
+newTaskStartDateInput.addEventListener("change", syncDateInputsMin);
+
+// Abre Nueva tarea con la fecha de la columna puesta y sin rango
+function openNewTaskModalWithDate(dateStr) {
+    if (dateStr) {
+        newTaskStartDateInput.value = dateStr;
+        closeRangePicker();
+        syncDateInputsMin();
+    }
+    newTaskModal.show();
+}
+
+// Al abrirse Nueva tarea el cursor queda listo en el titulo
+newTaskModalEl.addEventListener("shown.bs.modal", () => newTaskNameInput.focus());
+
+// Valida, crea la tarea con POST y cierra el modal; si falla no se borra lo escrito
+taskForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (isSubmittingTask || isLoadingTasks) return;
+
+    const taskData = {
+        name: newTaskNameInput.value,
+        description: newTaskDescriptionInput.value,
+        startDate: newTaskStartDateInput.value,
+        endDate: newTaskEndDateInput.value
+    };
+    if (!validFormFieldInput(taskData)) return;
+
+    isSubmittingTask = true;
+    try {
+        await taskManager.addTask(
+            taskData.name,
+            taskData.description,
+            taskData.startDate,
+            getEffectiveEnd(taskData.startDate, taskData.endDate),
+            getCheckedTag("newTaskTag")
         );
+    } catch (error) {
+        showServerError(error);
+        return;
+    } finally {
+        isSubmittingTask = false;
+    }
+
+    renderApp();
+    taskForm.reset();
+    closeRangePicker();
+    syncDateInputsMin();
+    newTaskModal.hide();
+});
+
+// ===== ESTADO DE LA PANTALLA =====
+// view: filtro activo | selectedDay: dia del calendario | calendarMonth: mes visible
+// layout: tablero o lista | expandedColumns: columnas donde se pulso Ver N mas
+
+const LAYOUT_STORAGE_KEY = "layout";
+const THEME_STORAGE_KEY = "theme";
+
+// Lee el modo de vista guardado; si no hay uno valido usa tablero
+function readSavedLayout() {
+    try {
+        return localStorage.getItem(LAYOUT_STORAGE_KEY) === "lista" ? "lista" : "tablero";
+    } catch (error) {
+        return "tablero";
     }
 }
 
-// Vuelve a pintar las tarjetas, MIS TAREAS HOY y el checklist si el modal muestra esa tarea
+const uiState = {
+    view: "semana",
+    selectedDay: null,
+    calendarMonth: getTodayDateStr().slice(0, 7),
+    layout: readSavedLayout(),
+    expandedColumns: []
+};
+
+// Nombres para los titulos largos, por ejemplo Sabado, 12 de diciembre
+const DAY_NAMES = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+const MONTH_NAMES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+// Texto pequeno encima del titulo segun el filtro
+const VIEW_LABELS = { hoy: "Hoy", semana: "Esta semana", todas: "Todas", completadas: "Completadas", dia: "Día" };
+
+// Cuantas tareas se ven por columna antes del boton Ver N mas
+const COLUMN_TASK_LIMIT = 5;
+
+// ===== PINTAR LA PANTALLA =====
+
+// Arma Sabado, 12 de diciembre a partir de 2026-12-12
+function formatLongDay(dateStr) {
+    const date = taskManager.parseDate(dateStr);
+    return `${DAY_NAMES[date.getDay()]}, ${date.getDate()} de ${MONTH_NAMES[date.getMonth()]}`;
+}
+
+// Arma Semana del 7 al 13 de diciembre (con los dos meses si la semana cambia de mes)
+function formatWeekTitle(week) {
+    const start = taskManager.parseDate(week.start);
+    const end = taskManager.parseDate(week.end);
+    const startMonth = start.getMonth() === end.getMonth() ? "" : ` de ${MONTH_NAMES[start.getMonth()]}`;
+    return `Semana del ${start.getDate()}${startMonth} al ${end.getDate()} de ${MONTH_NAMES[end.getMonth()]}`;
+}
+
+// Titulo grande segun el filtro (el CSS lo pone en mayusculas)
+function buildViewTitle(todayStr, week) {
+    if (uiState.view === "hoy") return formatLongDay(todayStr);
+    if (uiState.view === "todas") return "Todas las tareas";
+    if (uiState.view === "completadas") return "Tareas completadas";
+    if (uiState.view === "dia" && uiState.selectedDay) return formatLongDay(uiState.selectedDay);
+    return formatWeekTitle(week);
+}
+
+// Barra lateral: conteos de filtros, filtro activo y progreso semanal
+function renderSidebar(todayStr, week) {
+    const counts = taskManager.getCounts(todayStr, week.start, week.end);
+    document.querySelectorAll("[data-count]").forEach((element) => {
+        element.textContent = counts[element.dataset.count] ?? 0;
+    });
+    markActiveButtons(filterList.querySelectorAll('[data-action="filter"]'), (button) => button.dataset.view === uiState.view);
+
+    const progress = taskManager.getWeekProgress(week.start, week.end);
+    const percent = taskManager.getPercent(progress.done, progress.total);
+    weekProgressText.textContent = `${progress.done} de ${progress.total}`;
+    weekProgressBar.style.width = `${percent}%`;
+    weekProgressBar.closest(".progress").setAttribute("aria-valuenow", String(percent));
+}
+
+// Encabezado: filtro, titulo y chips con los conteos de lo que se ve
+function renderHeader(columns, todayStr, week) {
+    filterLabel.textContent = `Filtro: ${VIEW_LABELS[uiState.view] || ""}`;
+    mainTitle.textContent = buildViewTitle(todayStr, week);
+
+    const visibleTasks = columns.flatMap((column) => column.tasks);
+    const pendingCount = visibleTasks.filter((task) => !taskManager.isCompleted(task)).length;
+    const checklistCount = visibleTasks.filter((task) => task.hasChecklist).length;
+    const overdueCount = visibleTasks.filter((task) => taskManager.isOverdue(task, todayStr)).length;
+
+    const chips = [
+        `<span class="chip">${plural(pendingCount, "pendiente", "pendientes")}</span>`,
+        `<span class="chip">${plural(visibleTasks.length - pendingCount, "completada", "completadas")}</span>`,
+        `<span class="chip">${checklistCount} con checklist</span>`
+    ];
+    // El chip rojo de atrasadas solo sale si hay alguna
+    if (overdueCount > 0) chips.push(`<span class="chip chip-danger">${plural(overdueCount, "atrasada", "atrasadas")}</span>`);
+    headerChips.innerHTML = chips.join("");
+}
+
+// Dias sombreados del calendario: la semana en Esta semana, solo hoy en Hoy
+function isDayInFilterRange(dateStr, todayStr, week) {
+    if (uiState.view === "semana") return week.start <= dateStr && dateStr <= week.end;
+    if (uiState.view === "hoy") return dateStr === todayStr;
+    return false;
+}
+
+// Mini calendario: cada dia con su punto (pendientes, solo completadas o libre)
+function renderCalendar(todayStr, week) {
+    const [year, month] = uiState.calendarMonth.split("-").map(Number);
+    const monthName = MONTH_NAMES[month - 1];
+    calendarMonthLabel.textContent = `${monthName.charAt(0).toUpperCase()}${monthName.slice(1)} ${year}`;
+
+    calendarGrid.innerHTML = taskManager.getMonthGridDates(uiState.calendarMonth).map((dateStr) => {
+        const date = taskManager.parseDate(dateStr);
+        const counts = taskManager.getDayTaskCounts(dateStr);
+        const total = counts.pending + counts.completed;
+        const isSelected = uiState.view === "dia" && uiState.selectedDay === dateStr;
+
+        const classes = ["cal-day"];
+        if (!dateStr.startsWith(uiState.calendarMonth)) classes.push("is-other-month");
+        if (isDayInFilterRange(dateStr, todayStr, week)) classes.push("in-range");
+        if (dateStr === todayStr) classes.push("is-today");
+        if (isSelected) classes.push("is-selected");
+
+        let dotClass = "cal-dot is-empty";
+        if (counts.pending > 0) dotClass = "cal-dot";
+        else if (counts.completed > 0) dotClass = "cal-dot is-done";
+
+        // Texto para lectores de pantalla, por ejemplo 12 de diciembre, 2 tareas
+        const label = `${date.getDate()} de ${MONTH_NAMES[date.getMonth()]}, ${total === 0 ? "sin tareas" : plural(total, "tarea", "tareas")}`;
+        const todayAttr = dateStr === todayStr ? ' aria-current="date"' : "";
+
+        return `<button type="button" class="${classes.join(" ")}" data-action="pick-day" data-date="${dateStr}" aria-label="${label}" aria-pressed="${isSelected}"${todayAttr}><span>${date.getDate()}</span><span class="${dotClass}"></span></button>`;
+    }).join("");
+}
+
+// Tablero: columnas con tarjetas (Tablero) o filas (Lista), Ver N mas y Anadir aqui
+function renderBoard(columns, todayStr) {
+    const isList = uiState.layout === "lista";
+    board.style.setProperty("--columns", String(columns.length));
+    board.classList.toggle("is-list", isList);
+    board.classList.toggle("is-single", !isList && columns.length === 1);
+
+    board.innerHTML = columns.map((column) => {
+        const isExpanded = uiState.expandedColumns.includes(column.key);
+        const visibleTasks = isExpanded ? column.tasks : column.tasks.slice(0, COLUMN_TASK_LIMIT);
+        const hiddenCount = column.tasks.length - visibleTasks.length;
+
+        const cardsHtml = column.tasks.length > 0
+            ? visibleTasks.map((task) => isList ? taskManager.createTaskRowHtml(task, todayStr) : taskManager.createTaskHtml(task, todayStr)).join("")
+            : `<p class="column-empty">${column.emptyText}</p>`;
+
+        let moreHtml = "";
+        if (hiddenCount > 0) {
+            moreHtml = `<button type="button" class="show-more" data-action="expand" data-column="${column.key}">Ver ${hiddenCount} más</button>`;
+        } else if (isExpanded && column.tasks.length > COLUMN_TASK_LIMIT) {
+            moreHtml = `<button type="button" class="show-more" data-action="collapse" data-column="${column.key}">Ver menos</button>`;
+        }
+
+        const addHereHtml = column.addDate
+            ? `<button type="button" class="add-here" data-action="add-here" data-date="${column.addDate}">+ Añadir aquí</button>`
+            : "";
+
+        return `
+            <div class="board-column" data-column="${column.key}">
+                <div class="column-header">
+                    <span class="column-dot" style="--dot: var(${column.dotVar});"></span>
+                    <h2 class="column-title">${column.title}</h2>
+                    <span class="column-count">${column.tasks.length}</span>
+                </div>
+                <div class="column-body">${cardsHtml}${moreHtml}</div>
+                ${addHereHtml}
+            </div>
+        `;
+    }).join("");
+}
+
+// Pinta toda la pantalla; se llama despues de cada cambio
+function renderApp() {
+    const todayStr = getTodayDateStr();
+    const week = taskManager.getWeekRange(todayStr);
+    const columns = taskManager.getColumns(uiState.view, todayStr, uiState.selectedDay);
+
+    renderSidebar(todayStr, week);
+    renderCalendar(todayStr, week);
+    renderHeader(columns, todayStr, week);
+    markActiveButtons(layoutButtons, (button) => button.dataset.layout === uiState.layout);
+    renderBoard(columns, todayStr);
+}
+
+// Vuelve a pintar la pantalla y el checklist si el detalle muestra esa tarea
 function refreshTaskViews(taskId) {
-    taskManager.render();
-    renderTodayTasks();
-    if (taskId !== undefined && activeDetailTaskId === taskId) {
-        renderTaskChecklist(taskManager.getTaskById(taskId));
-    }
+    renderApp();
+    if (activeDetailTaskId === taskId) renderTaskChecklist(taskManager.getTaskById(taskId));
 }
 
-// Boton de crear tarea y bandera de carga inicial: mientras se cargan las tareas no se
-// permite crear, porque si el GET termina despues del POST la tarea nueva desapareceria
-const addTaskButton = taskForm ? taskForm.querySelector(".btn-add-task") : null;
-let isLoadingTasks = false;
+// ===== CARGA INICIAL =====
 
-// Carga las tareas desde el backend (GET) y pinta la interfaz al iniciar.
-// Muestra "Cargando tareas..." porque Render (plan gratuito) puede tardar ~50 s en despertar.
+// Trae las tareas con GET; Render gratis puede tardar cerca de un minuto en despertar
 async function initApp() {
     isLoadingTasks = true;
-    if (addTaskButton) addTaskButton.disabled = true;
-
-    if (tasksContainer) {
-        tasksContainer.innerHTML = `
-            <div class="col-12 text-muted py-3">
-                <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                Cargando tareas... la primera carga puede tardar hasta un minuto.
-            </div>`;
-    }
-    if (todayTasksList) {
-        todayTasksList.innerHTML = `<li class="text-muted py-2">Cargando...</li>`;
-    }
+    addTaskButton.disabled = true;
+    renderApp();
+    board.innerHTML = `
+        <div class="board-loading">
+            <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+            Cargando tareas... la primera carga puede tardar hasta un minuto.
+        </div>`;
 
     try {
         await taskManager.load();
     } catch (error) {
         console.error("No se pudieron cargar las tareas:", error);
-        showSwalAlert(
-            "Sin conexion con el servidor",
-            "No se pudieron cargar las tareas. Verifica tu conexion e intenta recargar la pagina en unos segundos.",
-            "error"
-        );
+        showSwalAlert("Sin conexión con el servidor", "No se pudieron cargar las tareas. Verifica tu conexión e intenta recargar la página en unos segundos.", "error");
     } finally {
         isLoadingTasks = false;
-        if (addTaskButton) addTaskButton.disabled = false;
+        addTaskButton.disabled = false;
     }
-    taskManager.render();
-    renderTodayTasks();
+    renderApp();
 }
 
+syncDateInputsMin();
 initApp();
 
-// Evita enviar dos POST si se hace doble submit mientras el servidor responde
-let isSubmittingTask = false;
+// ===== EVENTOS DEL TABLERO, FILTROS Y CALENDARIO =====
 
-// Escucha el evento submit del formulario para validar, enviar (POST) y pintar la tarea
-if (taskForm) {
-    taskForm.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        if (isSubmittingTask || isLoadingTasks) return;
+// Un solo listener para el tablero: cada boton dice que hacer con data-action
+board.addEventListener("click", async (event) => {
+    const actionElement = event.target.closest("[data-action]");
+    if (!actionElement || !board.contains(actionElement)) return;
+    const action = actionElement.dataset.action;
 
-        const taskData = {
-            name: newTaskNameInput.value,
-            description: newTaskDescriptionInput.value,
-            startDate: newTaskStartDateInput.value,
-            endDate: newTaskEndDateInput ? newTaskEndDateInput.value : ""
-        };
+    if (action === "add-here") return openNewTaskModalWithDate(actionElement.dataset.date);
 
-        const esValido = validFormFieldInput(taskData);
-
-        if (!esValido) {
-            if (alertError) {
-                alertError.classList.add("d-none");
-            }
-        } else {
-            if (alertError) {
-                alertError.classList.add("d-none");
-            }
-
-            const effectiveEndDate =
-                taskData.endDate.trim() !== "" ? taskData.endDate : taskData.startDate;
-
-            isSubmittingTask = true;
-            try {
-                await taskManager.addTask(
-                    taskData.name,
-                    taskData.description,
-                    taskData.startDate,
-                    effectiveEndDate
-                );
-            } catch (error) {
-                // No se limpia el formulario para no perder lo escrito
-                showServerError(error);
-                return;
-            } finally {
-                isSubmittingTask = false;
-            }
-
-            taskManager.render();
-            renderTodayTasks();
-
-            taskForm.reset();
-            if (endDateWrapper && !endDateWrapper.classList.contains("d-none")) {
-                endDateWrapper.classList.add("d-none");
-                if (toggleRangeBtn) {
-                    toggleRangeBtn.innerHTML = `<i class="bi bi-calendar-range"></i> Elegir rango de fechas`;
-                }
-            }
-            syncDateInputsMin();
-        }
-    });
-}
-
-// Delegacion de eventos en #tasksContainer para detalles, completar o eliminar tareas
-if (tasksContainer) {
-    tasksContainer.addEventListener("click", async (event) => {
-        const detailButton = event.target.closest(".btn-detail-task");
-        if (detailButton) {
-            const card = detailButton.closest("[data-task-id]");
-            if (!card) return;
-            openTaskDetailModal(Number(card.dataset.taskId));
-            return;
-        }
-
-        const toggleButton = event.target.closest(".btn-toggle-complete");
-        if (toggleButton) {
-            const card = toggleButton.closest("[data-task-id]");
-            if (!card) return;
-
-            const taskId = Number(card.dataset.taskId);
-            try {
-                await taskManager.toggleTaskStatus(taskId);
-            } catch (error) {
-                showServerError(error);
-            }
-            refreshTaskViews(taskId);
-            return;
-        }
-
-        const deleteButton = event.target.closest(".delete-button");
-        if (deleteButton) {
-            const parentTask = deleteButton.closest("[data-task-id]");
-            if (!parentTask) return;
-
-            const taskId = Number(parentTask.dataset.taskId);
-            const taskFound = taskManager.getTaskById(taskId);
-            const taskLabel = taskFound ? `"${taskFound.name}"` : `la Tarea ${taskId}`;
-
-            let confirmed = false;
-            if (typeof Swal !== "undefined") {
-                const result = await Swal.fire({
-                    icon: "warning",
-                    title: "¿Eliminar tarea?",
-                    text: `¿Seguro que deseas eliminar ${taskLabel}?`,
-                    showCancelButton: true,
-                    confirmButtonText: "Si, eliminar",
-                    cancelButtonText: "Cancelar",
-                    background: "#181c2e",
-                    color: "#f8f9fa",
-                    confirmButtonColor: "#dc3545",
-                    cancelButtonColor: "#495057"
-                });
-                confirmed = result.isConfirmed;
-            } else {
-                confirmed = confirm(`¿Seguro que deseas eliminar ${taskLabel}?`);
-            }
-
-            if (!confirmed) return;
-
-            try {
-                await taskManager.deleteTask(taskId);
-            } catch (error) {
-                showServerError(error);
-                return;
-            }
-
-            taskManager.render();
-            renderTodayTasks();
-        }
-    });
-}
-
-// Activa el checklist opcional para la tarea abierta
-if (enableChecklistBtn) {
-    enableChecklistBtn.addEventListener("click", async () => {
-        if (activeDetailTaskId === null) return;
-        const taskId = activeDetailTaskId;
-
-        let updated = false;
-        try {
-            updated = await taskManager.setTaskChecklistEnabled(taskId, true);
-        } catch (error) {
-            showServerError(error);
-        }
-
-        refreshTaskViews(taskId);
-        if (updated && newChecklistItemInput) newChecklistItemInput.focus();
-    });
-}
-
-// Quita el checklist opcional de la tarea abierta
-if (removeChecklistBtn) {
-    removeChecklistBtn.addEventListener("click", async () => {
-        if (activeDetailTaskId === null) return;
-        const taskId = activeDetailTaskId;
-
-        try {
-            await taskManager.setTaskChecklistEnabled(taskId, false);
-        } catch (error) {
-            showServerError(error);
-        }
-        refreshTaskViews(taskId);
-    });
-}
-
-// Guarda cambios de titulo, descripcion y estado desde el modal de detalles
-if (saveTaskDetailsBtn) {
-    saveTaskDetailsBtn.addEventListener("click", async () => {
-        if (activeDetailTaskId === null) return;
-        const taskId = activeDetailTaskId;
-
-        const updatedName = detailTaskNameInput ? detailTaskNameInput.value.trim() : "";
-        const updatedDescription = detailTaskDescriptionInput ? detailTaskDescriptionInput.value.trim() : "";
-        const updatedStatus = detailTaskStatusSelect ? detailTaskStatusSelect.value : "PORHACER";
-
-        if (!updatedName) {
-            showSwalAlert("Titulo requerido", "El titulo de la tarea no puede quedar vacio.");
-            return;
-        }
-
-        try {
-            const saved = await taskManager.updateTaskDetails(taskId, {
-                name: updatedName,
-                description: updatedDescription,
-                status: updatedStatus
-            });
-            if (saved) {
-                showSwalAlert("Cambios guardados", "Los detalles de la tarea se actualizaron.", "success");
-            }
-        } catch (error) {
-            // El modal queda abierto con lo escrito para poder reintentar
-            showServerError(error);
-        }
-        refreshTaskViews(taskId);
-    });
-}
-
-// Agrega un nuevo elemento al checklist desde el modal (PUT)
-if (addChecklistItemForm) {
-    addChecklistItemForm.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        if (activeDetailTaskId === null || !newChecklistItemInput) return;
-        const taskId = activeDetailTaskId;
-
-        const text = newChecklistItemInput.value.trim();
-        if (!text) return;
-
-        try {
-            const added = await taskManager.addChecklistItem(taskId, text);
-            if (added) newChecklistItemInput.value = "";
-        } catch (error) {
-            showServerError(error);
-        }
-        refreshTaskViews(taskId);
-    });
-}
-
-// Marca o elimina elementos del checklist dentro del modal (PUT)
-if (checklistItemsContainer) {
-    checklistItemsContainer.addEventListener("change", async (event) => {
-        const toggleInput = event.target.closest(".checklist-toggle");
-        if (!toggleInput || activeDetailTaskId === null) return;
-        const taskId = activeDetailTaskId;
-
-        const row = toggleInput.closest("[data-checklist-id]");
-        if (!row) return;
-
-        const itemId = Number(row.dataset.checklistId);
-        try {
-            await taskManager.toggleChecklistItem(taskId, itemId);
-        } catch (error) {
-            showServerError(error);
-        }
-        // Si fallo o se ignoro (peticion pendiente), esto devuelve la casilla a su estado real
-        refreshTaskViews(taskId);
-    });
-
-    checklistItemsContainer.addEventListener("click", async (event) => {
-        const deleteBtn = event.target.closest(".checklist-delete");
-        if (!deleteBtn || activeDetailTaskId === null) return;
-        const taskId = activeDetailTaskId;
-
-        const row = deleteBtn.closest("[data-checklist-id]");
-        if (!row) return;
-
-        const itemId = Number(row.dataset.checklistId);
-        try {
-            await taskManager.deleteChecklistItem(taskId, itemId);
-        } catch (error) {
-            showServerError(error);
-        }
-        refreshTaskViews(taskId);
-    });
-}
-
-// Sincroniza el interruptor visual sol / luna con el atributo de tema y clase del body
-const themeToggleSwitch = document.querySelector("#themeToggleSwitch");
-const themeSwitchIcon = document.querySelector("#themeSwitchIcon");
-const themeSwitchText = document.querySelector("#themeSwitchText");
-
-function applyThemeState(isDark) {
-    document.body.setAttribute("data-bs-theme", isDark ? "dark" : "light");
-    document.body.classList.toggle("light-mode", !isDark);
-
-    if (themeSwitchIcon) {
-        themeSwitchIcon.className = isDark ? "bi bi-moon-stars-fill" : "bi bi-sun-fill";
+    // Ver N mas o Ver menos: se recuerda que columnas estan abiertas
+    if (action === "expand" || action === "collapse") {
+        const key = actionElement.dataset.column;
+        uiState.expandedColumns = uiState.expandedColumns.filter((item) => item !== key);
+        if (action === "expand") uiState.expandedColumns.push(key);
+        return renderApp();
     }
-    if (themeSwitchText) {
-        themeSwitchText.textContent = isDark ? "Modo Oscuro" : "Modo Claro";
+
+    const card = actionElement.closest("[data-task-id]");
+    if (!card) return;
+    const taskId = Number(card.dataset.taskId);
+
+    if (action === "open") return openTaskDetailModal(taskId);
+
+    // Completar o reabrir: la tarjeta se mueve sola de columna y el aviso sale si se guardo
+    if (action === "toggle") {
+        let changed = false;
+        try {
+            changed = await taskManager.toggleTaskStatus(taskId);
+        } catch (error) {
+            showServerError(error);
+        }
+        refreshTaskViews(taskId);
+        if (changed) {
+            const isDone = taskManager.isCompleted(taskManager.getTaskById(taskId));
+            showToast(isDone ? "Tarea completada" : "Tarea reabierta", isDone ? "success" : "info");
+        }
     }
+});
+
+// En celular y tablet cierra el panel lateral para ver el resultado
+function closeSidebarIfOpen() {
+    const offcanvas = bootstrap.Offcanvas.getInstance(sidebarEl);
+    if (offcanvas) offcanvas.hide();
 }
 
-if (themeToggleSwitch) {
-    applyThemeState(themeToggleSwitch.checked);
-    themeToggleSwitch.addEventListener("change", () => {
-        applyThemeState(themeToggleSwitch.checked);
+// Cambia de filtro y vuelve al mes actual con las columnas recogidas
+filterList.addEventListener("click", (event) => {
+    const button = event.target.closest('[data-action="filter"]');
+    if (!button) return;
+
+    uiState.view = button.dataset.view;
+    uiState.selectedDay = null;
+    uiState.calendarMonth = getTodayDateStr().slice(0, 7);
+    uiState.expandedColumns = [];
+    renderApp();
+    closeSidebarIfOpen();
+});
+
+// Calendario: las flechas cambian de mes y un dia muestra sus tareas
+miniCal.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-action]");
+    if (!button || !miniCal.contains(button)) return;
+    const action = button.dataset.action;
+
+    if (action === "cal-prev" || action === "cal-next") {
+        uiState.calendarMonth = taskManager.shiftMonth(uiState.calendarMonth, action === "cal-next" ? 1 : -1);
+        return renderApp();
+    }
+
+    if (action === "pick-day") {
+        uiState.view = "dia";
+        uiState.selectedDay = button.dataset.date;
+        uiState.calendarMonth = button.dataset.date.slice(0, 7);
+        uiState.expandedColumns = [];
+        renderApp();
+        closeSidebarIfOpen();
+    }
+});
+
+// Tablero o Lista: se guarda en localStorage para mantenerlo al recargar
+layoutButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+        const layout = button.dataset.layout === "lista" ? "lista" : "tablero";
+        if (layout === uiState.layout) return;
+        uiState.layout = layout;
+        try {
+            localStorage.setItem(LAYOUT_STORAGE_KEY, layout);
+        } catch (error) {
+            console.error("No se pudo guardar el modo de vista:", error);
+        }
+        renderApp();
     });
+});
+
+// ===== MODAL DETALLE =====
+
+// Marca el boton del estado indicado (Por hacer o Completada)
+function setDetailStatus(status) {
+    markActiveButtons(detailStatusToggle.querySelectorAll("[data-status]"), (button) => button.dataset.status === status);
 }
+
+// Lee el estado marcado en el detalle
+function getDetailStatus() {
+    const active = detailStatusToggle.querySelector("[data-status].is-active");
+    return active ? active.dataset.status : "PORHACER";
+}
+
+// Ajusta la altura del titulo a su texto para que un titulo largo se lea completo
+function autoSizeDetailTitle() {
+    detailTaskNameInput.style.height = "auto";
+    detailTaskNameInput.style.height = `${detailTaskNameInput.scrollHeight}px`;
+}
+
+// Pinta el progreso y los elementos del checklist, o lo oculta si la tarea no lo tiene
+function renderTaskChecklist(task) {
+    if (!task) return;
+    checklistSection.classList.toggle("d-none", !task.hasChecklist);
+    enableChecklistBtn.classList.toggle("d-none", task.hasChecklist);
+    if (!task.hasChecklist) return;
+
+    const checklist = task.checklist;
+    const completed = checklist.filter((item) => item.completed).length;
+    const percent = taskManager.getPercent(completed, checklist.length);
+    checklistProgressText.textContent = `${percent}% (${completed}/${checklist.length})`;
+    checklistProgressBar.style.width = `${percent}%`;
+    checklistProgressBar.setAttribute("aria-valuenow", String(percent));
+
+    if (checklist.length === 0) {
+        checklistItemsContainer.innerHTML = `<li class="list-group-item text-muted small px-0">Sin elementos en el checklist todavía.</li>`;
+        return;
+    }
+
+    checklistItemsContainer.innerHTML = checklist.map((item) => `
+        <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0" data-checklist-id="${item.id}">
+            <div class="form-check m-0 flex-grow-1">
+                <input class="form-check-input checklist-toggle" type="checkbox" id="chk-${item.id}" ${item.completed ? "checked" : ""}>
+                <label class="form-check-label small ${item.completed ? "text-decoration-line-through text-muted" : ""}" for="chk-${item.id}">
+                    ${taskManager.escapeHtml(item.text)}
+                </label>
+            </div>
+            <button type="button" class="btn btn-danger-ghost btn-sm py-0 px-2 checklist-delete" title="Eliminar elemento" aria-label="Eliminar elemento">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </li>
+    `).join("");
+}
+
+// Abre el detalle con los datos actuales de la tarea
+function openTaskDetailModal(taskId) {
+    const task = taskManager.getTaskById(taskId);
+    if (!task) return;
+
+    activeDetailTaskId = task.id;
+    const range = taskManager.getTaskRange(task);
+    detailTaskNumberBadge.textContent = `Tarea ${taskManager.getTaskDisplayNumber(task.id)}`;
+    detailTaskNameInput.value = task.name;
+    detailTaskDescriptionInput.value = task.description;
+    detailTaskStartInput.value = range.start;
+    detailTaskEndInput.value = range.end;
+    detailTaskEndInput.min = range.start;
+    newChecklistItemInput.value = "";
+    setDetailStatus(task.status);
+    setCheckedTag("detailTaskTag", task.tag);
+    renderTaskChecklist(task);
+    taskDetailModal.show();
+}
+
+// Ejecuta una accion del servidor sobre la tarea abierta, avisa si falla y repinta
+async function runOnActiveTask(action) {
+    if (activeDetailTaskId === null) return false;
+    const taskId = activeDetailTaskId;
+    let result = false;
+    try {
+        result = await action(taskId);
+    } catch (error) {
+        showServerError(error);
+    }
+    refreshTaskViews(taskId);
+    return result;
+}
+
+// Cuando el detalle ya se ve se mide el titulo (oculto no se puede medir)
+taskDetailModalEl.addEventListener("shown.bs.modal", autoSizeDetailTitle);
+
+// Enter no crea saltos de linea en el titulo
+detailTaskNameInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") event.preventDefault();
+});
+
+// Si se pega texto con saltos de linea se vuelven espacios y la altura se ajusta
+detailTaskNameInput.addEventListener("input", () => {
+    if (/[\r\n]/.test(detailTaskNameInput.value)) {
+        detailTaskNameInput.value = detailTaskNameInput.value.replace(/[\r\n]+/g, " ");
+    }
+    autoSizeDetailTitle();
+});
+
+// Por hacer o Completada solo cambia la marca; se guarda con Guardar cambios
+detailStatusToggle.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-status]");
+    if (button) setDetailStatus(button.dataset.status);
+});
+
+// Hasta no puede quedar antes de Desde; si quedo antes se iguala
+detailTaskStartInput.addEventListener("change", () => {
+    detailTaskEndInput.min = detailTaskStartInput.value;
+    if (detailTaskEndInput.value && detailTaskEndInput.value < detailTaskStartInput.value) {
+        detailTaskEndInput.value = detailTaskStartInput.value;
+    }
+});
+
+// Guardar cambios: valida y envia titulo, descripcion, estado, fechas y categoria
+saveTaskDetailsBtn.addEventListener("click", async () => {
+    if (activeDetailTaskId === null) return;
+    const startDate = detailTaskStartInput.value;
+    const data = {
+        name: detailTaskNameInput.value.trim(),
+        description: detailTaskDescriptionInput.value.trim(),
+        status: getDetailStatus(),
+        startDate,
+        endDate: getEffectiveEnd(startDate, detailTaskEndInput.value),
+        tag: getCheckedTag("detailTaskTag")
+    };
+    if (!validDetailInput(activeDetailTaskId, data)) return;
+
+    const saved = await runOnActiveTask((taskId) => taskManager.updateTaskDetails(taskId, data));
+    if (saved) showToast("Cambios guardados", "success");
+});
+
+// Eliminar tarea: pide confirmacion, borra con DELETE y cierra el detalle
+deleteTaskBtn.addEventListener("click", async () => {
+    if (activeDetailTaskId === null) return;
+    const task = taskManager.getTaskById(activeDetailTaskId);
+    const question = `¿Seguro que deseas eliminar "${task ? task.name : "esta tarea"}"?`;
+
+    const confirmed = typeof Swal === "undefined"
+        ? confirm(question)
+        : (await Swal.fire({
+            icon: "warning",
+            title: "¿Eliminar tarea?",
+            text: question,
+            showCancelButton: true,
+            confirmButtonText: "Sí, eliminar",
+            cancelButtonText: "Cancelar",
+            confirmButtonColor: "#dc3545",
+            cancelButtonColor: "#495057"
+        })).isConfirmed;
+    if (!confirmed) return;
+
+    const deleted = await runOnActiveTask((taskId) => taskManager.deleteTask(taskId));
+    if (deleted) {
+        activeDetailTaskId = null;
+        taskDetailModal.hide();
+        showToast("Tarea eliminada", "success");
+    }
+});
+
+// ===== CHECKLIST DEL DETALLE =====
+
+// Activa el checklist y deja el cursor listo para escribir el primer elemento
+enableChecklistBtn.addEventListener("click", async () => {
+    const enabled = await runOnActiveTask((taskId) => taskManager.setTaskChecklistEnabled(taskId, true));
+    if (enabled) newChecklistItemInput.focus();
+});
+
+// Quita el checklist de la tarea
+removeChecklistBtn.addEventListener("click", () => {
+    runOnActiveTask((taskId) => taskManager.setTaskChecklistEnabled(taskId, false));
+});
+
+// Agrega un elemento al checklist y limpia el campo si se guardo
+addChecklistItemForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const text = newChecklistItemInput.value.trim();
+    if (!text) return;
+    const added = await runOnActiveTask((taskId) => taskManager.addChecklistItem(taskId, text));
+    if (added) newChecklistItemInput.value = "";
+});
+
+// Id del elemento del checklist donde se hizo clic o se marco la casilla
+function getChecklistItemId(element) {
+    const row = element.closest("[data-checklist-id]");
+    return row ? Number(row.dataset.checklistId) : null;
+}
+
+// Marcar una casilla; al repintar vuelve a su estado real si fallo
+checklistItemsContainer.addEventListener("change", (event) => {
+    const toggleInput = event.target.closest(".checklist-toggle");
+    const itemId = toggleInput ? getChecklistItemId(toggleInput) : null;
+    if (itemId !== null) runOnActiveTask((taskId) => taskManager.toggleChecklistItem(taskId, itemId));
+});
+
+// Borrar un elemento con la X
+checklistItemsContainer.addEventListener("click", (event) => {
+    const deleteBtn = event.target.closest(".checklist-delete");
+    const itemId = deleteBtn ? getChecklistItemId(deleteBtn) : null;
+    if (itemId !== null) runOnActiveTask((taskId) => taskManager.deleteChecklistItem(taskId, itemId));
+});
+
+// ===== TEMA CLARO Y OSCURO =====
+
+// Pone el tema en <html>, lo guarda y marca su boton
+function applyThemeState(theme) {
+    document.documentElement.setAttribute("data-bs-theme", theme);
+    try {
+        localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch (error) {
+        console.error("No se pudo guardar el tema:", error);
+    }
+    markActiveButtons(themeButtons, (button) => button.dataset.themeValue === theme);
+}
+
+themeButtons.forEach((button) => {
+    button.addEventListener("click", () => applyThemeState(button.dataset.themeValue));
+});
+
+// Al cargar, los botones marcan el tema que ya puso el script del <head>
+applyThemeState(document.documentElement.getAttribute("data-bs-theme") === "light" ? "light" : "dark");
