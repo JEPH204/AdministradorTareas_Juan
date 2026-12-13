@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Planificador de Tareas</title>
-    <!-- Aplica el tema guardado antes de pintar la pagina para evitar el parpadeo -->
+    <!-- TEMA: aplica el tema guardado antes de pintar la pagina para que no parpadee -->
     <script>
         (function () {
             try {
@@ -17,26 +17,28 @@
     </script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FUENTES: Unbounded para los titulos y Manrope para el resto del texto -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-<!-- Contenedor general: barra lateral a la izquierda y zona principal a la derecha -->
+<!-- APP: barra lateral a la izquierda y zona principal a la derecha -->
 <div class="app-shell">
 
-    <!-- BARRA LATERAL
-         En escritorio (992 px o mas) se ve fija a la izquierda.
-         En pantallas mas chicas Bootstrap la convierte en un panel que se abre con el boton de menu. -->
+    <!-- BARRA LATERAL: fija en escritorio y panel deslizable en celular y tablet -->
     <aside class="sidebar offcanvas-lg offcanvas-start" id="sidebar" tabindex="-1" aria-labelledby="sidebarGreeting">
         <div class="offcanvas-body">
             <div class="sidebar-inner">
 
-                <!-- Saludo y boton para cerrar el panel (el boton solo aparece en celular/tablet) -->
+                <!-- Saludo y boton de cerrar el panel (solo se ve en celular y tablet) -->
                 <div class="d-flex align-items-center justify-content-between">
                     <h2 class="sidebar-greeting" id="sidebarGreeting">Hola, Juan</h2>
-                    <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Cerrar menu"></button>
+                    <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Cerrar menú"></button>
                 </div>
 
-                <!-- Filtros: cada boton muestra a la derecha cuantas tareas tiene (los numeros los pone renderSidebar en app.js) -->
+                <!-- FILTROS: cada boton muestra cuantas tareas tiene (lo llena renderSidebar) -->
                 <nav class="filter-list" id="filterList" aria-label="Filtros de tareas">
                     <button type="button" class="filter-btn" data-action="filter" data-view="hoy" aria-pressed="false">
                         <span>Hoy</span><span class="filter-count" data-count="hoy">0</span>
@@ -52,23 +54,20 @@
                     </button>
                 </nav>
 
-                <!-- Mini calendario: el JS (renderCalendar) dibuja los dias del mes con sus puntos.
-                     Las flechas cambian de mes y al pulsar un dia se ven sus tareas -->
+                <!-- CALENDARIO: flechas para cambiar de mes y dias que dibuja renderCalendar -->
                 <section class="mini-cal" id="miniCal" aria-label="Calendario">
                     <div class="mini-cal-head">
                         <button type="button" class="mini-cal-nav" data-action="cal-prev" aria-label="Mes anterior"><i class="bi bi-chevron-left"></i></button>
                         <span class="mini-cal-month" id="calendarMonthLabel" aria-live="polite"></span>
                         <button type="button" class="mini-cal-nav" data-action="cal-next" aria-label="Mes siguiente"><i class="bi bi-chevron-right"></i></button>
                     </div>
-                    <!-- Nombres de los dias, de lunes a domingo -->
                     <div class="mini-cal-grid mini-cal-weekdays" aria-hidden="true">
                         <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
                     </div>
-                    <!-- Dias del mes (6 semanas): el punto debajo del numero indica si ese dia hay tareas -->
                     <div class="mini-cal-grid" id="calendarGrid"></div>
                 </section>
 
-                <!-- Progreso semanal: cuantas tareas de la semana ya se completaron (lo actualiza renderSidebar) -->
+                <!-- PROGRESO SEMANAL: tareas de la semana ya completadas (lo llena renderSidebar) -->
                 <section class="week-progress" aria-label="Progreso semanal">
                     <div class="d-flex justify-content-between align-items-baseline mb-2">
                         <span class="week-progress-title">Progreso semanal</span>
@@ -79,8 +78,8 @@
                     </div>
                 </section>
 
-                <!-- Selector de tema Claro / Oscuro (siempre al fondo de la barra lateral) -->
-                <div class="segmented segmented-block theme-toggle" role="group" aria-label="Tema de la pagina">
+                <!-- SELECTOR DE TEMA: Claro u Oscuro, siempre al fondo de la barra -->
+                <div class="segmented segmented-block theme-toggle" role="group" aria-label="Tema de la página">
                     <button type="button" data-theme-value="light" aria-pressed="false"><i class="bi bi-sun"></i> Claro</button>
                     <button type="button" data-theme-value="dark" aria-pressed="true"><i class="bi bi-moon-stars"></i> Oscuro</button>
                 </div>
@@ -91,9 +90,9 @@
     <!-- ZONA PRINCIPAL -->
     <main class="main-area">
 
-        <!-- Barra superior solo para celular/tablet: menu, saludo y boton de nueva tarea -->
+        <!-- BARRA SUPERIOR: menu, saludo y nueva tarea (solo celular y tablet) -->
         <div class="topbar d-lg-none">
-            <button type="button" class="icon-btn" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Abrir menu">
+            <button type="button" class="icon-btn" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Abrir menú">
                 <i class="bi bi-list"></i>
             </button>
             <span class="topbar-greeting">Hola, Juan</span>
@@ -102,7 +101,7 @@
             </button>
         </div>
 
-        <!-- Encabezado: filtro activo, titulo, chips con conteos y acciones (el texto lo pone renderHeader en app.js) -->
+        <!-- ENCABEZADO: filtro, titulo y chips con conteos (lo llena renderHeader) -->
         <header class="main-header">
             <div class="main-header-text">
                 <p class="filter-label" id="filterLabel">Filtro: Esta semana</p>
@@ -111,7 +110,7 @@
             </div>
 
             <div class="header-actions">
-                <!-- Cambia entre ver las tareas como tablero de columnas o como lista (se recuerda al recargar) -->
+                <!-- Selector Tablero o Lista (se recuerda al recargar) -->
                 <div class="segmented layout-toggle" role="group" aria-label="Modo de vista">
                     <button type="button" class="is-active" data-layout="tablero" aria-pressed="true"><i class="bi bi-kanban"></i> Tablero</button>
                     <button type="button" data-layout="lista" aria-pressed="false"><i class="bi bi-list-ul"></i> Lista</button>
@@ -123,15 +122,12 @@
             </div>
         </header>
 
-        <!-- TABLERO: columnas de tareas segun el filtro activo -->
-        <section class="board" id="board" aria-label="Tablero de tareas">
-            <!-- Las columnas y tarjetas las genera renderBoard() en app.js -->
-        </section>
+        <!-- TABLERO: las columnas y tarjetas las dibuja renderBoard -->
+        <section class="board" id="board" aria-label="Tablero de tareas"></section>
     </main>
 </div>
 
-<!-- Modal NUEVA TAREA: mismo formulario y mismas validaciones, con selector de categoria.
-     "+ Anadir aqui" lo abre con la fecha de la columna ya puesta -->
+<!-- MODAL NUEVA TAREA: formulario de crear (el boton Anadir aqui lo abre con fecha puesta) -->
 <div class="modal fade" id="newTaskModal" tabindex="-1" aria-labelledby="newTaskModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
@@ -140,23 +136,19 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
-                <div id="alertError" class="alert alert-danger d-none py-3 mb-3 small fw-bold shadow-sm border-0 rounded-3 text-center" role="alert">
-                    <i class="bi bi-exclamation-triangle-fill me-2"></i> Completa todos los campos requeridos.
-                </div>
-
-                <!-- [Cambio SweetAlert2 novalidate evita el globo gris del navegador para mostrar siempre SweetAlert2 -->
+                <!-- novalidate apaga el globo del navegador para que los avisos salgan con SweetAlert2 -->
                 <form id="taskForm" novalidate>
                     <div class="mb-3">
                         <label class="field-label" for="newTaskNameInput">Título</label>
-                        <input type="text" class="form-control" id="newTaskNameInput" placeholder="Dale un titulo a tu tarea">
+                        <input type="text" class="form-control" id="newTaskNameInput" placeholder="Dale un título a tu tarea">
                     </div>
 
                     <div class="mb-3">
                         <label class="field-label" for="newTaskDescriptionInput">Descripción</label>
-                        <textarea class="form-control" id="newTaskDescriptionInput" rows="2" placeholder="Descripcion..."></textarea>
+                        <textarea class="form-control" id="newTaskDescriptionInput" rows="2" placeholder="Descripción..."></textarea>
                     </div>
 
-                    <!-- Categoria: tres pildoras de las que solo se elige una ("Personal" viene marcada) -->
+                    <!-- Categoria: se elige una sola pildora y Personal viene marcada -->
                     <fieldset class="mb-3">
                         <legend class="field-label">Categoría</legend>
                         <div class="tag-picker">
@@ -169,17 +161,13 @@
                         </div>
                     </fieldset>
 
-                    <!-- Campo único de fecha (y opción desplegable para elegir un rango hasta otra fecha) -->
+                    <!-- Fecha: un solo dia, o un rango si se pulsa Elegir rango de fechas -->
                     <div class="mb-4">
                         <label class="field-label" for="newTaskStartDateInput">Fecha</label>
                         <input type="date" class="form-control" id="newTaskStartDateInput">
 
                         <div class="mt-2">
-                            <button
-                                type="button"
-                                id="toggleRangeBtn"
-                                class="btn btn-ghost btn-sm py-1 px-2 small"
-                            >
+                            <button type="button" id="toggleRangeBtn" class="btn btn-ghost btn-sm py-1 px-2 small">
                                 <i class="bi bi-calendar-range"></i> Elegir rango de fechas
                             </button>
                         </div>
@@ -190,7 +178,6 @@
                         </div>
                     </div>
 
-                    <!-- Botones al pie: cancelar a la izquierda y crear a la derecha -->
                     <div class="d-flex justify-content-end gap-2">
                         <button type="button" class="btn btn-ghost fw-semibold" data-bs-dismiss="modal">Cancelar</button>
                         <button type="submit" class="btn btn-accent fw-bold btn-add-task">Crear tarea</button>
@@ -201,22 +188,21 @@
     </div>
 </div>
 
-<!-- Modal de DETALLE: titulo grande, estado, fechas, categoria, descripcion,
-     checklist opcional y boton para eliminar la tarea -->
+<!-- MODAL DETALLE: editar titulo, estado, fechas, categoria, descripcion y checklist -->
 <div class="modal fade" id="taskDetailModal" tabindex="-1" aria-labelledby="detailTaskNumberBadge" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header align-items-start">
                 <div class="w-100 pe-3">
                     <span class="badge badge-soft fw-bold mb-2" id="detailTaskNumberBadge">Tarea 1</span>
-                    <!-- El titulo se edita directo aqui; se ve como texto grande hasta que se hace clic -->
-                    <input type="text" class="form-control detail-title-input" id="detailTaskNameInput" placeholder="Titulo de la tarea" aria-label="Titulo de la tarea">
+                    <!-- Titulo editable que baja de linea si es largo -->
+                    <textarea class="form-control detail-title-input" id="detailTaskNameInput" rows="1" placeholder="Título de la tarea" aria-label="Título de la tarea"></textarea>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
 
             <div class="modal-body">
-                <!-- Estado como selector de dos botones: Por hacer | Completada -->
+                <!-- Estado: Por hacer o Completada -->
                 <div class="mb-3">
                     <span class="field-label" id="detailStatusLabel">Estado</span>
                     <div class="segmented status-toggle" id="detailStatusToggle" role="group" aria-labelledby="detailStatusLabel">
@@ -225,7 +211,7 @@
                     </div>
                 </div>
 
-                <!-- Fechas editables: "Hasta" nunca puede quedar antes de "Desde" -->
+                <!-- Fechas: Hasta nunca puede quedar antes de Desde -->
                 <div class="row g-3 mb-3">
                     <div class="col-6">
                         <label class="field-label" for="detailTaskStartInput">Desde</label>
@@ -237,7 +223,7 @@
                     </div>
                 </div>
 
-                <!-- Categoria de la tarea, con las mismas pildoras del formulario nuevo -->
+                <!-- Categoria con las mismas pildoras del modal Nueva tarea -->
                 <fieldset class="mb-3">
                     <legend class="field-label">Categoría</legend>
                     <div class="tag-picker" id="detailTagPicker">
@@ -252,15 +238,15 @@
 
                 <div class="mb-4">
                     <label class="field-label" for="detailTaskDescriptionInput">Descripción</label>
-                    <textarea class="form-control" id="detailTaskDescriptionInput" rows="3" placeholder="Anade o edita una descripcion mas detallada..."></textarea>
+                    <textarea class="form-control" id="detailTaskDescriptionInput" rows="3" placeholder="Añade o edita una descripción más detallada..."></textarea>
                     <div class="mt-2">
                         <button type="button" class="btn btn-ghost btn-sm fw-semibold" id="enableChecklistBtn">
-                            <i class="bi bi-check2-square"></i> Anadir checklist
+                            <i class="bi bi-check2-square"></i> Añadir checklist
                         </button>
                     </div>
                 </div>
 
-                <!-- Seccion opcional de checklist (solo visible si se activa en la tarea) -->
+                <!-- CHECKLIST: solo se ve si la tarea lo tiene activado -->
                 <div id="checklistSection" class="d-none pt-3 border-top">
                     <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
                         <h3 class="fs-6 fw-bold mb-0"><i class="bi bi-check2-square me-1"></i> Checklist</h3>
@@ -279,15 +265,15 @@
                     <ul class="list-group list-group-flush mb-3" id="checklistItemsContainer"></ul>
 
                     <form class="d-flex gap-2" id="addChecklistItemForm">
-                        <input type="text" class="form-control" id="newChecklistItemInput" placeholder="Anade un elemento al checklist...">
+                        <input type="text" class="form-control" id="newChecklistItemInput" placeholder="Añade un elemento al checklist...">
                         <button type="submit" class="btn btn-accent btn-sm text-nowrap fw-semibold">
-                            <i class="bi bi-plus-lg"></i> Anadir
+                            <i class="bi bi-plus-lg"></i> Añadir
                         </button>
                     </form>
                 </div>
             </div>
 
-            <!-- Pie: eliminar a la izquierda (en rojo) y guardar a la derecha -->
+            <!-- Pie: eliminar a la izquierda y guardar a la derecha -->
             <div class="modal-footer justify-content-between">
                 <button type="button" class="btn btn-danger-ghost btn-sm fw-semibold" id="deleteTaskBtn">
                     <i class="bi bi-trash3 me-1"></i> Eliminar tarea
@@ -303,9 +289,8 @@
     </div>
 </div>
 
+<!-- LIBRERIAS: Bootstrap (modales y panel) y SweetAlert2 (avisos y confirmaciones) -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
-
-<!-- [Cambio SweetAlert2] Carga la libreria SweetAlert2 para modales estilizados de alerta y confirmacion -->
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script src="js/taskManager.js"></script>

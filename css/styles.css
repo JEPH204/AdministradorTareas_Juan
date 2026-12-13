@@ -1,20 +1,15 @@
-/* =========================================================
-   TEMA: colores del modo oscuro y del modo claro
-   Todo el color de la pagina sale de estas variables.
-   El tema activo lo decide el atributo data-bs-theme de <html>
-   (lo pone el script del <head> y el switch de tema en app.js).
-   ========================================================= */
+/* ===== TEMA: colores del modo oscuro y del modo claro ===== */
 
 /* Colores del modo oscuro */
 :root[data-bs-theme="dark"] {
-    /* Fondo de la pagina: color base y brillos morado y verde */
+    /* Fondo de la pagina: color base con brillos morado y verde */
     --bg: #121624;
     --bg-image:
         radial-gradient(circle at 15% 15%, rgba(108, 52, 224, .22), transparent 45%),
         radial-gradient(circle at 85% 20%, rgba(46, 204, 113, .14), transparent 40%),
         linear-gradient(160deg, #121624 0%, #191e30 55%, #111522 100%);
 
-    /* Fondos translucidos: barra lateral, columnas y tarjetas */
+    /* Fondos translucidos de barra lateral, columnas y tarjetas */
     --side: rgba(10, 12, 18, .72);
     --col: rgba(19, 21, 31, .55);
     --card: rgba(28, 33, 54, .78);
@@ -23,24 +18,24 @@
     --border: rgba(255, 255, 255, .14);
     --col-border: rgba(255, 255, 255, .10);
 
-    /* Texto principal y texto secundario (mas apagado) */
+    /* Texto principal y texto apagado */
     --text: #F8F9FA;
     --muted: #A9B0C2;
 
-    /* Color del boton principal y el texto que va encima de el */
+    /* Boton principal y el texto que va encima */
     --accent: #F8F9FA;
     --on-accent: #13151F;
 
-    /* Fondo suave para resaltar algo sin que grite (filtro activo, etiquetas) */
+    /* Fondo suave para resaltar sin gritar (filtro activo, hover) */
     --soft: rgba(255, 255, 255, .10);
 
-    /* Colores con significado: completado, semana y peligro/atrasado */
+    /* Colores con significado: completado, semana y atrasado */
     --success: #2ECC71;
     --week: #7AA2F7;
     --danger: #FF8F80;
     --danger-soft: rgba(255, 143, 128, .14);
 
-    /* Etiquetas de categoria: fondo y texto de cada una */
+    /* Etiquetas de categoria: fondo y texto */
     --tag-estudio-bg: rgba(167, 139, 250, .18);
     --tag-estudio-text: #CDBCFF;
     --tag-trabajo-bg: rgba(96, 165, 250, .18);
@@ -48,26 +43,16 @@
     --tag-personal-bg: rgba(74, 222, 128, .16);
     --tag-personal-text: #9BE8B5;
 
-    /* Colores de apoyo sacados de la misma paleta */
-    --modal: rgba(24, 28, 46, .92);          /* fondo de los modales y alertas */
-    --input-bg: rgba(255, 255, 255, .06);    /* fondo de los campos del formulario */
-    --success-soft: rgba(46, 204, 113, .14); /* tinte verde de las tareas completadas */
-    --success-text: #8CE9B0;                 /* texto verde que se lee bien sobre ese tinte */
-    --focus-ring: rgba(122, 162, 247, .25);  /* halo azul al hacer clic en un campo */
+    /* Colores de apoyo: modales, campos, foco y sombra */
+    --modal: rgba(24, 28, 46, .92);
+    --input-bg: rgba(255, 255, 255, .06);
+    --focus-ring: rgba(122, 162, 247, .25);
     --shadow: 0 .5rem 1rem rgba(0, 0, 0, .45);
-
-    /* Le decimos a Bootstrap que use nuestros colores en sus componentes */
-    --bs-body-bg: var(--bg);
-    --bs-body-color: var(--text);
-    --bs-emphasis-color: var(--text);
-    --bs-heading-color: var(--text);
-    --bs-secondary-color: var(--muted);
-    --bs-border-color: var(--border);
 }
 
 /* Colores del modo claro (mismas variables, otros valores) */
 :root[data-bs-theme="light"] {
-    /* Fondo gris claro, nunca blanco puro, con los mismos brillos mas suaves */
+    /* Fondo gris claro con los mismos brillos mas suaves */
     --bg: #E4E6EE;
     --bg-image:
         radial-gradient(circle at 15% 15%, rgba(108, 52, 224, .14), transparent 45%),
@@ -83,7 +68,7 @@
     --border: rgba(19, 21, 31, .12);
     --col-border: rgba(19, 21, 31, .08);
 
-    /* Texto oscuro para que se lea bien sobre fondo claro */
+    /* Texto oscuro para leer bien sobre fondo claro */
     --text: #1B1E2B;
     --muted: #555B6E;
 
@@ -93,13 +78,13 @@
 
     --soft: rgba(27, 30, 43, .08);
 
-    /* Verde, azul y rojo un poco mas oscuros para que se lean en claro */
+    /* Verde, azul y rojo mas oscuros para que se lean en claro */
     --success: #1E9E57;
     --week: #5B6FD6;
     --danger: #A8321F;
     --danger-soft: rgba(168, 50, 31, .10);
 
-    /* Etiquetas de categoria en modo claro */
+    /* Etiquetas de categoria en claro */
     --tag-estudio-bg: #DDD6EE;
     --tag-estudio-text: #4A3896;
     --tag-trabajo-bg: #D5DFEC;
@@ -107,15 +92,18 @@
     --tag-personal-bg: #D5E5D9;
     --tag-personal-text: #1C6339;
 
-    /* Colores de apoyo en modo claro */
+    /* Colores de apoyo en claro */
     --modal: rgba(240, 241, 246, .94);
     --input-bg: rgba(255, 255, 255, .70);
-    --success-soft: rgba(30, 158, 87, .12);
-    --success-text: #146C43;
     --focus-ring: rgba(91, 111, 214, .25);
     --shadow: 0 .5rem 1rem rgba(27, 30, 43, .12);
+}
 
-    /* Bootstrap tambien usa nuestros colores en modo claro */
+/* Fuentes del proyecto y colores del tema aplicados a Bootstrap (sirve para los dos temas) */
+:root {
+    --font-head: "Unbounded", system-ui, sans-serif;
+    --font-body: "Manrope", system-ui, sans-serif;
+    --bs-body-font-family: var(--font-body);
     --bs-body-bg: var(--bg);
     --bs-body-color: var(--text);
     --bs-emphasis-color: var(--text);
@@ -124,13 +112,11 @@
     --bs-border-color: var(--border);
 }
 
-/* =========================================================
-   BASE: fuente y fondo general de la pagina
-   ========================================================= */
+/* ===== BASE: fuente, fondo y estados que se repiten ===== */
 
-/* Fuente del sistema y fondo con brillos que se queda fijo al hacer scroll */
+/* Fondo con brillos que se queda fijo al hacer scroll */
 body {
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font-body);
     background-color: var(--bg);
     background-image: var(--bg-image);
     background-attachment: fixed;
@@ -139,7 +125,18 @@ body {
     animation: fadeIn .5s ease-in-out;
 }
 
-/* Animacion de entrada: la pagina aparece bajando un poquito */
+/* Fuente de titulos solo en saludo, titulo principal, columnas, tareas y modales */
+.sidebar-greeting,
+.topbar-greeting,
+.main-title,
+.column-title,
+.task-title,
+.modal-title,
+.detail-title-input {
+    font-family: var(--font-head);
+}
+
+/* La pagina aparece bajando un poquito */
 @keyframes fadeIn {
     from {
         opacity: 0;
@@ -151,42 +148,62 @@ body {
     }
 }
 
-/* =========================================================
-   ETIQUETAS (BADGES)
-   ========================================================= */
-
-/* Todas las etiquetas con forma de pildora */
-.badge {
-    border-radius: 999px;
-    padding: .4em .65em;
-    transition: all .2s ease-in-out;
+/* Efecto cristal de las cajas translucidas */
+.modal-content,
+.sidebar-inner,
+.topbar,
+.board-column,
+.task-card,
+body .swal2-container .swal2-popup {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
 }
 
-/* Al pasar el mouse la etiqueta crece un poquito y se ilumina */
-.badge:hover {
-    transform: scale(1.05);
-    filter: brightness(1.15);
-    cursor: pointer;
+/* Fondo suave al pasar el mouse y en lo que esta activo */
+.filter-btn:hover,
+.filter-btn.is-active,
+.mini-cal-nav:hover,
+.cal-day:hover,
+.cal-day.in-range,
+.task-row:hover {
+    background-color: var(--soft);
 }
 
-/* Etiqueta neutra: fondo suave y texto normal (fecha, estado pendiente, checklist) */
-.badge-soft {
+/* Fondo suave con texto normal (etiqueta neutra y botones discretos al pasar el mouse) */
+.badge-soft,
+.add-here:hover,
+.task-row-open:hover {
     background-color: var(--soft);
     color: var(--text);
 }
 
-/* =========================================================
-   BOTONES
-   ========================================================= */
+/* Contorno visible al moverse con el teclado por botones que parecen texto */
+.btn-check:focus-visible + .tag-option,
+.show-more:focus-visible,
+.task-row-open:focus-visible,
+.task-title:focus-visible,
+.task-details:focus-visible,
+.cal-day:focus-visible,
+.filter-btn:focus-visible {
+    outline: 2px solid var(--week);
+    outline-offset: 2px;
+}
 
-/* Todos los botones con forma de pildora */
+/* ===== BOTONES Y ETIQUETAS ===== */
+
+/* Botones y etiquetas con forma de pildora */
 .btn {
     border-radius: 999px;
     padding-left: 1.25rem;
     padding-right: 1.25rem;
 }
 
-/* Boton principal (AGREGAR TAREA, Cerrar): usa el color --accent del tema */
+.badge {
+    border-radius: 999px;
+    padding: .4em .65em;
+}
+
+/* Boton principal con el color --accent del tema */
 .btn-accent {
     --bs-btn-bg: var(--accent);
     --bs-btn-color: var(--on-accent);
@@ -202,12 +219,11 @@ body {
     --bs-btn-disabled-border-color: var(--accent);
 }
 
-/* Al pasar el mouse el boton principal se oscurece un poco */
 .btn-accent:hover {
     filter: brightness(.9);
 }
 
-/* Boton secundario: transparente, con borde y un fondo suave al pasar el mouse */
+/* Boton secundario transparente con borde */
 .btn-ghost {
     --bs-btn-color: var(--text);
     --bs-btn-border-color: var(--border);
@@ -219,87 +235,90 @@ body {
     --bs-btn-active-border-color: var(--border);
 }
 
-/* =========================================================
-   FORMULARIOS
-   ========================================================= */
+/* Boton rojo suave (Eliminar tarea y borrar elemento del checklist) */
+.btn-danger-ghost {
+    --bs-btn-color: var(--danger);
+    --bs-btn-border-color: var(--danger-soft);
+    --bs-btn-hover-bg: var(--danger-soft);
+    --bs-btn-hover-color: var(--danger);
+    --bs-btn-hover-border-color: var(--danger);
+    --bs-btn-active-bg: var(--danger-soft);
+    --bs-btn-active-color: var(--danger);
+    --bs-btn-active-border-color: var(--danger);
+}
 
-/* Campos de texto, fecha y selects con los colores del tema y bordes redondeados */
-.form-control,
-.form-select {
+/* ===== FORMULARIOS ===== */
+
+/* Campos de texto y fecha con colores del tema */
+.form-control {
     background-color: var(--input-bg);
     border-color: var(--border);
     color: var(--text);
     border-radius: .95rem;
 }
 
-/* Campo seleccionado: borde azul y un halo suave para saber donde se escribe */
-.form-control:focus,
-.form-select:focus {
+/* Campo activo: borde azul y halo suave */
+.form-control:focus {
     background-color: var(--input-bg);
     border-color: var(--week);
     color: var(--text);
     box-shadow: 0 0 0 .2rem var(--focus-ring);
 }
 
-/* Texto de ejemplo dentro de los campos, en color apagado */
 .form-control::placeholder {
     color: var(--muted);
 }
 
-/* Opciones de la lista desplegable con fondo solido para que se lean */
-.form-select option {
-    background-color: var(--bg);
-    color: var(--text);
+/* Casillas del checklist: borde del tema y verde al marcarlas */
+.form-check-input {
+    background-color: var(--input-bg);
+    border-color: var(--muted);
 }
 
-/* =========================================================
-   PROGRESO Y LISTAS
-   ========================================================= */
+.form-check-input:checked {
+    background-color: var(--success);
+    border-color: var(--success);
+}
 
-/* Fondo de la barra de progreso (la parte vacia) */
+.form-check-input:focus {
+    border-color: var(--week);
+    box-shadow: 0 0 0 .2rem var(--focus-ring);
+}
+
+/* Barras de progreso: fondo suave y parte llena en verde */
 .progress {
     --bs-progress-bg: var(--soft);
 }
 
-/* Parte llena de la barra de progreso en verde */
 .progress-bar {
     --bs-progress-bar-bg: var(--success);
 }
 
-/* Lista del checklist: sin fondo propio y con lineas suaves entre elementos */
+/* Lista del checklist sin fondo y con lineas suaves */
 .list-group {
     --bs-list-group-bg: transparent;
     --bs-list-group-color: var(--text);
     --bs-list-group-border-color: var(--col-border);
 }
 
-/* =========================================================
-   MODALES Y ALERTAS
-   ========================================================= */
+/* ===== MODALES Y ALERTAS ===== */
 
-/* Modal de detalles: fondo, texto y bordes segun el tema */
+/* Modales con colores del tema y esquinas de 20 px */
 .modal {
     --bs-modal-bg: var(--modal);
     --bs-modal-color: var(--text);
     --bs-modal-border-color: var(--border);
     --bs-modal-header-border-color: var(--col-border);
     --bs-modal-footer-border-color: var(--col-border);
-}
-
-/* Efecto cristal y sombra en la caja del modal */
-.modal-content {
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    box-shadow: var(--shadow);
-}
-
-/* Esquinas de 20 px en los dos modales (Nueva tarea y Detalle) */
-.modal {
     --bs-modal-border-radius: 20px;
     --bs-modal-inner-border-radius: 19px;
 }
 
-/* Etiqueta pequena encima de cada campo ("TITULO", "DESDE", "CATEGORIA"...) */
+.modal-content {
+    box-shadow: var(--shadow);
+}
+
+/* Etiqueta pequena encima de cada campo (TITULO, DESDE, CATEGORIA) */
 .field-label {
     display: block;
     margin-bottom: 6px;
@@ -310,21 +329,21 @@ body {
     color: var(--muted);
 }
 
-/* Las legend de los fieldset no ocupan todo el ancho ni usan letra grande */
+/* La legend del fieldset se ve igual que las demas etiquetas */
 legend.field-label {
     float: none;
     width: auto;
     padding: 0;
 }
 
-/* Grupo de pildoras para elegir la categoria */
+/* Grupo de pildoras de categoria */
 .tag-picker {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
 }
 
-/* Cada pildora usa los colores de su etiqueta; sin elegir se ve mas apagada */
+/* Pildora de categoria: apagada hasta que se elige */
 .tag-option {
     display: inline-flex;
     align-items: center;
@@ -343,73 +362,52 @@ legend.field-label {
     opacity: .85;
 }
 
-/* Pildora elegida: color completo y borde del mismo color del texto */
+/* Pildora elegida: color completo y borde del color del texto */
 .btn-check:checked + .tag-option {
     opacity: 1;
     border-color: currentColor;
 }
 
-/* Contorno visible al moverse entre pildoras con el teclado */
-.btn-check:focus-visible + .tag-option {
-    outline: 2px solid var(--week);
-    outline-offset: 2px;
-}
-
-/* Titulo del detalle: se ve como texto grande y al hacer clic aparece el borde del campo */
+/* Titulo del detalle: texto grande que crece hacia abajo y muestra borde al pasar el mouse */
 .detail-title-input {
     padding: 4px 8px;
     margin-left: -8px;
     font-size: 24px;
     font-weight: 700;
+    line-height: 1.3;
     background-color: transparent;
     border-color: transparent;
+    resize: none;
+    overflow: hidden;
+    field-sizing: content;
+    overflow-wrap: anywhere;
 }
 
 .detail-title-input:hover {
     border-color: var(--border);
 }
 
-/* Estado "Completada" elegido en verde para que se distinga de "Por hacer" */
+/* Estado Completada elegido en verde */
 .status-toggle button[data-status="COMPLETADA"].is-active {
     background-color: var(--success);
     color: #fff;
 }
 
-/* Boton "Eliminar tarea": rojo suave, se llena un poco al pasar el mouse */
-.btn-danger-ghost {
-    --bs-btn-color: var(--danger);
-    --bs-btn-border-color: var(--danger-soft);
-    --bs-btn-hover-bg: var(--danger-soft);
-    --bs-btn-hover-color: var(--danger);
-    --bs-btn-hover-border-color: var(--danger);
-    --bs-btn-active-bg: var(--danger-soft);
-    --bs-btn-active-color: var(--danger);
-    --bs-btn-active-border-color: var(--danger);
-}
-
-/* Alertas de SweetAlert2 con los colores del tema.
-   SweetAlert2 carga su propio CSS despues del nuestro, por eso el selector
-   es mas largo: asi gana sin tener que usar !important */
+/* Alertas de SweetAlert2 con colores del tema (selector largo para ganarle a su CSS) */
 body .swal2-container .swal2-popup {
     background: var(--modal);
     color: var(--text);
     border: 1px solid var(--border);
     border-radius: 1rem;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
 }
 
-/* Titulo y mensaje de las alertas en el color de texto del tema */
 body .swal2-container .swal2-title,
 body .swal2-container .swal2-html-container {
     color: var(--text);
 }
 
-/* =========================================================
-   LAYOUT GENERAL: barra lateral + zona principal
-   ========================================================= */
+/* ===== LAYOUT GENERAL: barra lateral y zona principal ===== */
 
-/* Contenedor de toda la app: barra lateral a la izquierda y contenido a la derecha */
 .app-shell {
     display: flex;
     gap: 24px;
@@ -417,31 +415,26 @@ body .swal2-container .swal2-html-container {
     padding: 16px;
 }
 
-/* Zona principal: ocupa todo el espacio que deja la barra lateral */
+/* Zona principal: ocupa lo que deja la barra lateral */
 .main-area {
     flex: 1;
     min-width: 0;
 }
 
-/* =========================================================
-   BARRA LATERAL
-   ========================================================= */
+/* ===== BARRA LATERAL ===== */
 
-/* En celular/tablet la barra es un panel deslizable: ancho y fondo del panel.
-   Con 350 px cada dia del calendario mide unos 44 px y es facil tocarlo
-   (en celulares muy angostos el panel ocupa como mucho el 90% de la pantalla) */
+/* Panel deslizable en celular y tablet (350 px o el 90% en celulares angostos) */
 .sidebar {
     --bs-offcanvas-width: min(350px, 90vw);
     --bs-offcanvas-bg: var(--modal);
     --bs-offcanvas-color: var(--text);
 }
 
-/* Sin relleno extra: el relleno lo pone .sidebar-inner */
 .sidebar .offcanvas-body {
     padding: 0;
 }
 
-/* En escritorio la barra queda fija a la izquierda mientras se hace scroll */
+/* En escritorio la barra queda fija a la izquierda al hacer scroll */
 @media (min-width: 992px) {
     .sidebar {
         width: 256px;
@@ -456,8 +449,7 @@ body .swal2-container .swal2-html-container {
     }
 }
 
-/* Caja de cristal de la barra lateral (Bootstrap deja transparente el panel
-   en escritorio, por eso el fondo va en esta caja interna) */
+/* Caja de cristal de la barra (Bootstrap deja el panel transparente en escritorio) */
 .sidebar-inner {
     display: flex;
     flex-direction: column;
@@ -468,19 +460,16 @@ body .swal2-container .swal2-html-container {
     background-color: var(--side);
     border: 1px solid var(--border);
     border-radius: 18px;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
     overflow-y: auto;
 }
 
-/* Saludo de arriba: grande y en negrita */
 .sidebar-greeting {
     font-size: 22px;
     font-weight: 700;
     margin: 0;
 }
 
-/* Lista de filtros, uno debajo del otro */
+/* Filtros uno debajo del otro */
 .filter-list {
     display: flex;
     flex-direction: column;
@@ -503,28 +492,20 @@ body .swal2-container .swal2-html-container {
     text-align: left;
 }
 
-/* Al pasar el mouse y en el filtro activo se pinta el fondo suave */
-.filter-btn:hover,
-.filter-btn.is-active {
-    background-color: var(--soft);
-}
-
-/* El filtro activo va en negrita */
 .filter-btn.is-active {
     font-weight: 700;
 }
 
-/* Numero de tareas del filtro, mas pequeno y apagado */
-.filter-count {
+/* Numeros pequenos y apagados (conteo del filtro y del progreso) */
+.filter-count,
+.week-progress-value {
     font-size: 13px;
     color: var(--muted);
 }
 
-/* =========================================================
-   MINI CALENDARIO
-   ========================================================= */
+/* ===== MINI CALENDARIO ===== */
 
-/* Fila de arriba: flecha, nombre del mes y flecha */
+/* Fila de arriba: flecha, mes y flecha */
 .mini-cal-head {
     display: flex;
     align-items: center;
@@ -532,7 +513,6 @@ body .swal2-container .swal2-html-container {
     margin-bottom: 8px;
 }
 
-/* Nombre del mes */
 .mini-cal-month {
     font-weight: 700;
     font-size: 14px;
@@ -551,18 +531,13 @@ body .swal2-container .swal2-html-container {
     justify-content: center;
 }
 
-.mini-cal-nav:hover {
-    background-color: var(--soft);
-}
-
-/* Cuadricula de 7 columnas (lunes a domingo) */
+/* Cuadricula de 7 columnas de lunes a domingo */
 .mini-cal-grid {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     gap: 2px;
 }
 
-/* Letras de los dias de la semana */
 .mini-cal-weekdays span {
     text-align: center;
     font-size: 11px;
@@ -588,44 +563,31 @@ body .swal2-container .swal2-html-container {
     line-height: 1;
 }
 
-.cal-day:hover {
-    background-color: var(--soft);
-}
-
-/* Dias del mes anterior o siguiente, mas apagados */
+/* Dias de otro mes mas apagados */
 .cal-day.is-other-month {
     color: var(--muted);
     opacity: .5;
 }
 
-/* Dias que cubre el filtro activo (la semana o solo hoy) */
-.cal-day.in-range {
-    background-color: var(--soft);
-}
-
-/* Hoy: borde fino con el color principal */
+/* Hoy con borde fino */
 .cal-day.is-today {
     box-shadow: inset 0 0 0 1.5px var(--accent);
     font-weight: 700;
 }
 
-/* Dia elegido con clic: relleno con el color principal */
-.cal-day.is-selected {
+/* Dia elegido relleno con el color principal (tambien al pasar el mouse) */
+.cal-day.is-selected,
+.cal-day.is-selected:hover {
     background-color: var(--accent);
     color: var(--on-accent);
 }
 
-/* Si hoy es el dia elegido, el borde cambia de color para no perderse sobre el relleno */
+/* Si hoy es el dia elegido el borde cambia de color para no perderse */
 .cal-day.is-today.is-selected {
     box-shadow: inset 0 0 0 1.5px var(--on-accent);
 }
 
-/* Al pasar el mouse por el dia elegido se mantiene su color */
-.cal-day.is-selected:hover {
-    background-color: var(--accent);
-}
-
-/* Punto de 4 px: hay tareas pendientes ese dia */
+/* Punto del dia: lleno con pendientes, apagado con solo completadas, invisible si esta libre */
 .cal-dot {
     width: 4px;
     height: 4px;
@@ -633,26 +595,20 @@ body .swal2-container .swal2-html-container {
     background-color: var(--accent);
 }
 
-/* Punto apagado: ese dia solo hay tareas completadas */
 .cal-dot.is-done {
     background-color: var(--muted);
 }
 
-/* Dia libre: el punto existe pero no se ve (asi los numeros no se mueven) */
 .cal-dot.is-empty {
     background-color: transparent;
 }
 
-/* En el dia elegido el punto cambia de color para seguir viendose */
 .cal-day.is-selected .cal-dot:not(.is-empty) {
     background-color: var(--on-accent);
 }
 
-/* =========================================================
-   PROGRESO SEMANAL Y SELECTOR DE TEMA
-   ========================================================= */
+/* ===== PROGRESO SEMANAL Y SELECTORES EN PILDORA ===== */
 
-/* Tarjetita del progreso semanal */
 .week-progress {
     padding: 14px;
     border-radius: 14px;
@@ -665,17 +621,11 @@ body .swal2-container .swal2-html-container {
     font-weight: 600;
 }
 
-.week-progress-value {
-    font-size: 13px;
-    color: var(--muted);
-}
-
-/* Barra fina del progreso */
 .week-progress .progress {
     height: 6px;
 }
 
-/* Selector de botones en pildora (se usa para Claro/Oscuro y Tablero/Lista) */
+/* Selector de botones en pildora (Claro/Oscuro, Tablero/Lista y estado del detalle) */
 .segmented {
     display: inline-flex;
     padding: 3px;
@@ -684,7 +634,6 @@ body .swal2-container .swal2-html-container {
     border: 1px solid var(--col-border);
 }
 
-/* Cada opcion del selector */
 .segmented button {
     border: 0;
     border-radius: 999px;
@@ -697,7 +646,6 @@ body .swal2-container .swal2-html-container {
     white-space: nowrap;
 }
 
-/* Opcion elegida: fondo con el color principal */
 .segmented button.is-active {
     background-color: var(--accent);
     color: var(--on-accent);
@@ -712,16 +660,13 @@ body .swal2-container .swal2-html-container {
     flex: 1;
 }
 
-/* El selector de tema se empuja hasta el fondo de la barra lateral */
+/* El selector de tema se va al fondo de la barra */
 .theme-toggle {
     margin-top: auto;
 }
 
-/* =========================================================
-   BARRA SUPERIOR (solo celular/tablet)
-   ========================================================= */
+/* ===== BARRA SUPERIOR (solo celular y tablet) ===== */
 
-/* Barra con menu, saludo y boton de nueva tarea */
 .topbar {
     display: flex;
     align-items: center;
@@ -731,18 +676,15 @@ body .swal2-container .swal2-html-container {
     background-color: var(--side);
     border: 1px solid var(--border);
     border-radius: 18px;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
 }
 
-/* Saludo de la barra superior */
 .topbar-greeting {
     flex: 1;
     font-size: 18px;
     font-weight: 700;
 }
 
-/* Boton redondo de icono (menu) de 44 px para que sea facil tocarlo */
+/* Boton redondo del menu de 44 px para tocarlo facil */
 .icon-btn {
     width: 44px;
     height: 44px;
@@ -757,9 +699,7 @@ body .swal2-container .swal2-html-container {
     justify-content: center;
 }
 
-/* =========================================================
-   ENCABEZADO DE LA ZONA PRINCIPAL
-   ========================================================= */
+/* ===== ENCABEZADO DE LA ZONA PRINCIPAL ===== */
 
 /* Texto a la izquierda y acciones a la derecha; baja de linea si no cabe */
 .main-header {
@@ -771,30 +711,34 @@ body .swal2-container .swal2-html-container {
     margin-bottom: 20px;
 }
 
-/* "Filtro: ..." en texto pequeno */
+/* El bloque del titulo puede encogerse en vez de empujar la pagina */
+.main-header-text {
+    min-width: 0;
+}
+
 .filter-label {
     margin: 0 0 4px;
     font-size: 13px;
     color: var(--muted);
 }
 
-/* Titulo grande en mayusculas */
+/* Titulo grande en mayusculas que baja de linea si no cabe */
 .main-title {
     margin: 0 0 12px;
     font-size: 28px;
     font-weight: 800;
     letter-spacing: .02em;
     text-transform: uppercase;
+    overflow-wrap: break-word;
 }
 
-/* Fila de chips con los conteos */
+/* Chips con los conteos */
 .chips {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
 }
 
-/* Chip: pildora con un conteo */
 .chip {
     display: inline-flex;
     align-items: center;
@@ -806,14 +750,13 @@ body .swal2-container .swal2-html-container {
     color: var(--text);
 }
 
-/* Chip de tareas atrasadas en rojo */
 .chip-danger {
     background-color: var(--danger-soft);
     border-color: transparent;
     color: var(--danger);
 }
 
-/* Selector de vista y boton de nueva tarea, uno al lado del otro */
+/* Selector de vista y boton de nueva tarea juntos */
 .header-actions {
     display: flex;
     flex-wrap: wrap;
@@ -821,12 +764,9 @@ body .swal2-container .swal2-html-container {
     gap: 12px;
 }
 
-/* =========================================================
-   TABLERO Y COLUMNAS
-   ========================================================= */
+/* ===== TABLERO Y COLUMNAS ===== */
 
-/* Columnas del mismo ancho; cuantas son lo decide app.js con la variable --columns
-   (3 en "Esta semana" y "Todas", 2 en "Hoy" y en un dia del calendario) */
+/* Columnas del mismo ancho; app.js dice cuantas con la variable --columns */
 .board {
     display: grid;
     grid-template-columns: repeat(var(--columns, 3), minmax(0, 1fr));
@@ -834,12 +774,12 @@ body .swal2-container .swal2-html-container {
     align-items: start;
 }
 
-/* Vista "Completadas": una sola columna con ancho maximo de 520 px */
+/* Completadas: una sola columna de maximo 520 px */
 .board.is-single {
     grid-template-columns: minmax(0, 520px);
 }
 
-/* Mensaje "Cargando tareas..." que ocupa todo el ancho del tablero */
+/* Mensaje Cargando tareas a todo el ancho */
 .board-loading {
     grid-column: 1 / -1;
     padding: 24px 8px;
@@ -855,11 +795,9 @@ body .swal2-container .swal2-html-container {
     background-color: var(--col);
     border: 1px solid var(--col-border);
     border-radius: 18px;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
 }
 
-/* Encabezado de la columna: punto de color, nombre y conteo */
+/* Encabezado de columna: punto de color, nombre y conteo */
 .column-header {
     display: flex;
     align-items: center;
@@ -867,7 +805,7 @@ body .swal2-container .swal2-html-container {
     padding: 4px 6px;
 }
 
-/* Punto de color de la columna (el color llega con la variable --dot) */
+/* El color del punto llega con la variable --dot */
 .column-dot {
     width: 8px;
     height: 8px;
@@ -875,7 +813,6 @@ body .swal2-container .swal2-html-container {
     background-color: var(--dot, var(--accent));
 }
 
-/* Nombre de la columna en mayusculas con letras separadas */
 .column-title {
     margin: 0;
     font-size: 12px;
@@ -884,21 +821,19 @@ body .swal2-container .swal2-html-container {
     text-transform: uppercase;
 }
 
-/* Conteo de tareas de la columna, pegado a la derecha */
 .column-count {
     margin-left: auto;
     font-size: 12px;
     color: var(--muted);
 }
 
-/* Tarjetas apiladas dentro de la columna */
 .column-body {
     display: flex;
     flex-direction: column;
     gap: 10px;
 }
 
-/* Mensaje corto cuando la columna no tiene tareas */
+/* Mensaje cuando la columna no tiene tareas */
 .column-empty {
     padding: 16px 8px;
     font-size: 13px;
@@ -906,7 +841,7 @@ body .swal2-container .swal2-html-container {
     text-align: center;
 }
 
-/* Boton "+ Anadir aqui" con borde punteado */
+/* Boton Anadir aqui con borde punteado */
 .add-here {
     min-height: 40px;
     padding: 8px;
@@ -918,12 +853,7 @@ body .swal2-container .swal2-html-container {
     font-weight: 600;
 }
 
-.add-here:hover {
-    background-color: var(--soft);
-    color: var(--text);
-}
-
-/* Boton "Ver N mas" / "Ver menos" al final de la columna, discreto */
+/* Boton Ver N mas o Ver menos al final de la columna */
 .show-more {
     flex-shrink: 0;
     min-height: 36px;
@@ -940,16 +870,8 @@ body .swal2-container .swal2-html-container {
     filter: brightness(1.15);
 }
 
-.show-more:focus-visible {
-    outline: 2px solid var(--week);
-    outline-offset: 2px;
-}
+/* ===== TARJETA DE TAREA ===== */
 
-/* =========================================================
-   TARJETA DE TAREA (diseno nuevo)
-   ========================================================= */
-
-/* Caja de la tarjeta */
 .task-card {
     display: flex;
     flex-direction: column;
@@ -958,8 +880,6 @@ body .swal2-container .swal2-html-container {
     background-color: var(--card);
     border: 1px solid var(--border);
     border-radius: 14px;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
     transition: transform .2s ease, box-shadow .2s ease;
 }
 
@@ -969,12 +889,7 @@ body .swal2-container .swal2-html-container {
     box-shadow: var(--shadow);
 }
 
-/* Tarjeta completada un poco transparente para que pese menos */
-.task-card.is-completed {
-    opacity: .75;
-}
-
-/* Fila de arriba: etiquetas a la izquierda y boton de completar a la derecha */
+/* Fila de arriba: etiquetas a la izquierda y circulo de completar a la derecha */
 .task-card-top {
     display: flex;
     align-items: center;
@@ -994,7 +909,6 @@ body .swal2-container .swal2-html-container {
     text-transform: uppercase;
 }
 
-/* Colores de cada categoria */
 .tag-estudio {
     background-color: var(--tag-estudio-bg);
     color: var(--tag-estudio-text);
@@ -1010,13 +924,12 @@ body .swal2-container .swal2-html-container {
     color: var(--tag-personal-text);
 }
 
-/* Etiqueta ATRASADA en rojo */
 .tag-overdue {
     background-color: var(--danger-soft);
     color: var(--danger);
 }
 
-/* Boton redondo de 28 px para completar: pendiente = solo borde */
+/* Circulo de completar de 28 px: pendiente solo con borde */
 .task-check {
     position: relative;
     margin-left: auto;
@@ -1034,8 +947,7 @@ body .swal2-container .swal2-html-container {
     font-size: 14px;
 }
 
-/* Zona invisible alrededor del circulo: se ve de 28 px pero se puede
-   tocar en 44 px (28 + 8 por cada lado), comodo para el dedo */
+/* Zona invisible que agranda el circulo a 44 px para tocarlo con el dedo */
 .task-check::after {
     content: "";
     position: absolute;
@@ -1043,12 +955,16 @@ body .swal2-container .swal2-html-container {
     border-radius: 50%;
 }
 
-/* Al pasar el mouse se insinua el verde de completar */
 .task-check:hover {
     border-color: var(--success);
 }
 
-/* Completada: circulo verde relleno con el check visible (tarjeta y fila) */
+/* Tarea completada: un poco transparente, circulo verde y titulo tachado (tarjeta y fila) */
+.task-card.is-completed,
+.task-row.is-completed {
+    opacity: .75;
+}
+
 .task-card.is-completed .task-check,
 .task-row.is-completed .task-check {
     background-color: var(--success);
@@ -1056,7 +972,12 @@ body .swal2-container .swal2-html-container {
     color: #fff;
 }
 
-/* Titulo: es un boton que abre el detalle, pero se ve como texto */
+.task-card.is-completed .task-title,
+.task-row.is-completed .task-title {
+    text-decoration: line-through;
+}
+
+/* Titulo: boton que abre el detalle pero se ve como texto */
 .task-title {
     padding: 0;
     border: 0;
@@ -1069,13 +990,6 @@ body .swal2-container .swal2-html-container {
     overflow-wrap: anywhere;
 }
 
-/* Titulo tachado cuando la tarea esta completada (tarjeta y fila) */
-.task-card.is-completed .task-title,
-.task-row.is-completed .task-title {
-    text-decoration: line-through;
-}
-
-/* Descripcion corta en color apagado */
 .task-desc {
     margin: 0;
     font-size: 13px;
@@ -1083,7 +997,7 @@ body .swal2-container .swal2-html-container {
     overflow-wrap: anywhere;
 }
 
-/* Progreso del checklist: barra fina y texto "2/5" */
+/* Progreso del checklist: barra fina y texto 2/5 */
 .task-progress {
     display: flex;
     align-items: center;
@@ -1097,7 +1011,7 @@ body .swal2-container .swal2-html-container {
     height: 6px;
 }
 
-/* Pie de la tarjeta: fecha a la izquierda y "Detalles" a la derecha */
+/* Pie de la tarjeta: fecha a la izquierda y Detalles a la derecha */
 .task-footer {
     display: flex;
     align-items: center;
@@ -1108,7 +1022,6 @@ body .swal2-container .swal2-html-container {
     color: var(--muted);
 }
 
-/* Enlace "Detalles ->" */
 .task-details {
     padding: 0;
     border: 0;
@@ -1118,33 +1031,29 @@ body .swal2-container .swal2-html-container {
     font-weight: 600;
 }
 
-/* Fecha de la tarea en rojo cuando esta atrasada */
+/* Fecha en rojo cuando la tarea esta atrasada */
 .task-date.is-overdue {
     color: var(--danger);
     font-weight: 600;
 }
 
-/* =========================================================
-   VISTA LISTA (filas compactas de 52 px)
-   ========================================================= */
+/* ===== VISTA LISTA: filas compactas de 52 px ===== */
 
-/* En Lista las columnas van una debajo de otra, a todo el ancho */
+/* Columnas una debajo de otra y filas mas juntas */
 .board.is-list {
     grid-template-columns: minmax(0, 1fr);
 }
 
-/* Filas mas juntas que las tarjetas */
 .board.is-list .column-body {
     gap: 6px;
 }
 
-/* "+ Anadir aqui" alineado a la izquierda y sin ocupar todo el ancho */
 .board.is-list .add-here {
     align-self: flex-start;
     padding: 8px 16px;
 }
 
-/* Fila: circulo, titulo, datos y flecha en una sola linea */
+/* Fila: circulo, titulo, datos y flecha en una linea */
 .task-row {
     display: flex;
     align-items: center;
@@ -1157,21 +1066,12 @@ body .swal2-container .swal2-html-container {
     transition: background-color .2s ease;
 }
 
-.task-row:hover {
-    background-color: var(--soft);
-}
-
-/* Fila completada un poco transparente, igual que la tarjeta */
-.task-row.is-completed {
-    opacity: .75;
-}
-
-/* En la fila el circulo va a la izquierda (en la tarjeta va a la derecha) */
+/* En la fila el circulo va a la izquierda */
 .task-row .task-check {
     margin-left: 0;
 }
 
-/* Titulo en una sola linea: si no cabe se corta con "..." */
+/* Titulo en una sola linea que termina en ... si no cabe */
 .task-row .task-title {
     flex: 1;
     min-width: 0;
@@ -1182,7 +1082,7 @@ body .swal2-container .swal2-html-container {
     overflow-wrap: normal;
 }
 
-/* Etiquetas, checklist y fecha juntos a la derecha del titulo */
+/* Etiquetas, checklist y fecha a la derecha del titulo */
 .task-row-meta {
     display: flex;
     align-items: center;
@@ -1208,55 +1108,65 @@ body .swal2-container .swal2-html-container {
     justify-content: center;
 }
 
-.task-row-open:hover {
-    background-color: var(--soft);
-    color: var(--text);
+/* ===== MUCHAS TAREAS Y RESPONSIVE: escritorio 992+, tablet 576 a 991, celular menos de 576 ===== */
+
+/* Barra de scroll fina con colores del tema (Firefox usa scrollbar-color, el resto ::-webkit-scrollbar) */
+.column-body,
+.board,
+.sidebar-inner {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
 }
 
-/* Contorno visible al navegar con teclado en los botones que parecen texto */
-.task-row-open:focus-visible,
-.task-title:focus-visible,
-.task-details:focus-visible,
-.cal-day:focus-visible,
-.filter-btn:focus-visible {
-    outline: 2px solid var(--week);
-    outline-offset: 2px;
+.column-body::-webkit-scrollbar,
+.board::-webkit-scrollbar,
+.sidebar-inner::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
 }
 
-/* =========================================================
-   MUCHAS TAREAS Y RESPONSIVE
-   Resumen por tamano de pantalla (solo en Tablero; la Lista siempre va apilada):
-     - 992 px o mas (escritorio): columnas lado a lado, cada una con su propio scroll
-     - 576 a 991 px (tablet): columnas en fila que se deslizan de lado y se "enganchan"
-     - menos de 576 px (celular): columnas apiladas una debajo de otra
-   ========================================================= */
+.column-body::-webkit-scrollbar-thumb,
+.board::-webkit-scrollbar-thumb,
+.sidebar-inner::-webkit-scrollbar-thumb {
+    background-color: var(--border);
+    border-radius: 999px;
+}
 
-/* Escritorio: cada columna tiene un alto maximo y sus tarjetas hacen scroll por dentro.
-   El encabezado y "+ Anadir aqui" quedan fuera del scroll, asi siempre se ven */
-@media (min-width: 992px) {
-    .board:not(.is-list) .board-column {
-        max-height: max(320px, calc(100vh - 260px));
-    }
+.column-body::-webkit-scrollbar-track,
+.board::-webkit-scrollbar-track,
+.sidebar-inner::-webkit-scrollbar-track {
+    background: transparent;
+}
 
+/* Tablet y escritorio en Tablero: las tarjetas hacen scroll dentro de su columna */
+@media (min-width: 576px) {
     .board:not(.is-list) .column-body {
         flex: 1 1 auto;
         min-height: 0;
         overflow-y: auto;
         overscroll-behavior: contain;
-        /* Espacio para que la tarjeta no se corte al subir con el mouse */
+    }
+}
+
+/* Escritorio: alto maximo por columna; encabezado y Anadir aqui quedan fuera del scroll */
+@media (min-width: 992px) {
+    .board:not(.is-list) .board-column {
+        max-height: max(320px, calc(100vh - 260px));
+    }
+
+    /* Espacio para que la tarjeta no se corte al subir con el mouse */
+    .board:not(.is-list) .column-body {
         padding: 3px 4px 4px 2px;
         margin: -3px -4px -4px -2px;
     }
 }
 
-/* Celular y tablet: ajustes generales y botones de al menos 44 px para tocar con el dedo */
+/* Celular y tablet: menos margen y botones de al menos 44 px para el dedo */
 @media (max-width: 991.98px) {
-    /* Menos margen alrededor del contenido */
     .app-shell {
         padding: 12px;
     }
 
-    /* Botones de la barra lateral y del encabezado mas altos */
     .filter-btn,
     .segmented button,
     .add-here,
@@ -1265,14 +1175,12 @@ body .swal2-container .swal2-html-container {
         min-height: 44px;
     }
 
-    /* Flechas del calendario y flecha de la fila de 44 x 44 */
     .mini-cal-nav,
     .task-row-open {
         width: 44px;
         height: 44px;
     }
 
-    /* "Detalles ->" con zona de toque de 44 px de alto */
     .task-details {
         display: inline-flex;
         align-items: center;
@@ -1280,14 +1188,13 @@ body .swal2-container .swal2-html-container {
         padding: 0 4px;
     }
 
-    /* La X de cerrar los modales y el panel: 16 px de icono + relleno = 44 px */
+    /* La X de cerrar llega a 44 px con el relleno */
     .btn-close {
         padding: 14px;
     }
 }
 
-/* Tablet: las columnas se ponen en fila y se deslizan de lado.
-   scroll-snap hace que al soltar el dedo la columna quede alineada */
+/* Tablet: columnas en fila que se deslizan de lado y se enganchan al soltar */
 @media (min-width: 576px) and (max-width: 991.98px) {
     .board:not(.is-list) {
         display: flex;
@@ -1300,36 +1207,23 @@ body .swal2-container .swal2-html-container {
     /* Cada columna ocupa casi todo el ancho y deja ver un poco de la siguiente */
     .board:not(.is-list) .board-column {
         flex: 0 0 min(85%, 380px);
+        min-width: 280px;
         scroll-snap-align: start;
         max-height: max(320px, calc(100vh - 220px));
     }
 
-    /* Si solo hay una columna (Completadas) ocupa todo el ancho */
     .board.is-single .board-column {
         flex-basis: 100%;
     }
 
-    /* El mensaje de carga ocupa todo el ancho de la fila */
     .board:not(.is-list) .board-loading {
         flex: 1;
-    }
-
-    /* Las tarjetas hacen scroll dentro de su columna */
-    .board:not(.is-list) .column-body {
-        flex: 1 1 auto;
-        min-height: 0;
-        overflow-y: auto;
-        overscroll-behavior: contain;
     }
 }
 
 /* Celular: columnas apiladas y textos mas compactos */
 @media (max-width: 575.98px) {
-    /* Una columna debajo de otra; la pagina entera hace el scroll */
-    .board {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
+    .board,
     .board.is-single {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -1338,9 +1232,17 @@ body .swal2-container .swal2-html-container {
         padding: 10px;
     }
 
-    /* Titulo mas chico para que no ocupe media pantalla */
+    /* Saludo mas chico para que quepa en una linea junto al boton */
+    .topbar-greeting {
+        min-width: 0;
+        font-size: 14px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
     .main-title {
-        font-size: 20px;
+        font-size: 22px;
         margin-bottom: 10px;
     }
 
@@ -1349,7 +1251,7 @@ body .swal2-container .swal2-html-container {
         margin-bottom: 16px;
     }
 
-    /* El selector Tablero | Lista ocupa todo el ancho */
+    /* Selector Tablero o Lista a todo el ancho */
     .header-actions,
     .layout-toggle {
         width: 100%;
@@ -1359,14 +1261,12 @@ body .swal2-container .swal2-html-container {
         flex: 1;
     }
 
-    /* En celular la fila de la lista solo deja la fecha (y "Atrasada" si aplica)
-       para que el titulo tenga espacio; la categoria y el checklist se ven en el detalle */
+    /* En la fila solo quedan la fecha y Atrasada; categoria y checklist se ven en el detalle */
     .task-row-meta .tag:not(.tag-overdue),
     .task-row-checklist {
         display: none;
     }
 
-    /* Fila un poco mas compacta */
     .task-row {
         gap: 8px;
         padding: 6px 8px;
